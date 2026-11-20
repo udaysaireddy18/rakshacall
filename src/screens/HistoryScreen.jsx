@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge, Card, EmptyState, Modal, ScoreBar } from '../components/ui.jsx';
+import { getCallAudio } from '../lib/audioStore.js';
 import {
   formatDateTime,
   percent,
@@ -30,6 +31,38 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
+  const [audioUrl, setAudioUrl] = useState('');
+  const [audioLoading, setAudioLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = '';
+
+    async function load() {
+      setAudioUrl('');
+      if (!selected?.id) return;
+      setAudioLoading(true);
+      try {
+        const record = await getCallAudio(selected.id);
+        if (cancelled) return;
+        const blob = record?.blob;
+        if (blob instanceof Blob && blob.size > 0) {
+          objectUrl = URL.createObjectURL(blob);
+          setAudioUrl(objectUrl);
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!cancelled) setAudioLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [selected]);
 
   const sorted = useMemo(
     () => [...(calls || [])].sort((a, b) => new Date(b.at) - new Date(a.at)),
@@ -232,6 +265,24 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
                 </ul>
               ) : (
                 <p className="muted">No specific reasons were saved for this check.</p>
+              )}
+            </Card>
+
+            <Card title="Saved audio clip" tone="muted" className="card--inset">
+              {audioLoading ? (
+                <p className="muted">Loading audio clip…</p>
+              ) : audioUrl ? (
+                <div className="stack-sm">
+                  <audio controls preload="metadata" src={audioUrl} className="audio-player" />
+                  <p className="note">
+                    This is the audio captured during the live check on this device (up to the last 30 seconds). Use it to
+                    review what was heard.
+                  </p>
+                </div>
+              ) : (
+                <p className="muted">
+                  No audio clip saved for this check. Audio is saved when a live check is recorded to History.
+                </p>
               )}
             </Card>
           </div>

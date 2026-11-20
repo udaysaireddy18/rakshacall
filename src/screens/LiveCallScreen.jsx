@@ -10,6 +10,8 @@ import {
 import { scoreTranscript, EXAMPLE_SCRIPTS } from '../lib/scamPhrases.js';
 import { fuseRisk } from '../lib/risk.js';
 import { startLiveCapture, createSpeechRecognizer, speechSupported, playAlarm, vibrate } from '../lib/audio.js';
+import { saveCallAudio } from '../lib/audioStore.js';
+import { newId } from '../lib/storage.js';
 import { riskLabel, riskTone, telHref, smsHref, verdictText } from '../lib/format.js';
 
 const EMPTY_STATE = {
@@ -185,6 +187,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
 
   const stop = () => {
     const snapshot = liveRef.current;
+    const capture = captureRef.current;
     teardown();
     setStatus('idle');
     setElapsed(0);
@@ -193,7 +196,17 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
       const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
       const shouldSave = mode === 'all' || (mode === 'unsaved' && newNumberRef.current);
       if (shouldSave) {
+        const callId = newId('call');
+        let audioSamples = null;
+        try {
+          // Save up to the last 30 seconds of captured audio (ring buffer max).
+          audioSamples = capture?.getWindow?.(30) || null;
+        } catch {
+          audioSamples = null;
+        }
+
         onSaveCall({
+          id: callId,
           at: snapshot.at,
           claimedId: claimedIdRef.current,
           claimedName: claimedProfile?.name || 'Unknown caller',
@@ -207,8 +220,15 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
           advice: snapshot.advice,
           durationSec: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
           fromUnsavedNumber: newNumberRef.current,
+          hasAudio: Boolean(audioSamples && audioSamples.length),
         });
-        notify?.('Check saved to History.');
+
+        if (audioSamples && audioSamples.length) {
+          saveCallAudio(callId, audioSamples, 16000).catch(() => {});
+          notify?.('Check and audio clip saved to History.');
+        } else {
+          notify?.('Check saved to History.');
+        }
       } else {
         notify?.(mode === 'unsaved' ? 'Check not saved (only unsaved-number checks are auto-saved).' : 'Check not saved (auto-save is off).');
       }

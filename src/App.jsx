@@ -9,6 +9,7 @@ import HistoryScreen from './screens/HistoryScreen.jsx';
 import AutoSaveScreen from './screens/AutoSaveScreen.jsx';
 import SplashScreen from './components/SplashScreen.jsx';
 import { useInstalled } from './lib/install.js';
+import { clearAllAudio, deleteCallAudio } from './lib/audioStore.js';
 import {
   DEFAULT_SETTINGS,
   clearEverything,
@@ -166,7 +167,16 @@ export default function App() {
   }, []);
 
   const saveCall = useCallback((record) => {
-    setCalls((current) => [{ ...record, id: newId('call') }, ...current].slice(0, 120));
+    setCalls((current) => {
+      const id = record.id || newId('call');
+      const next = [{ ...record, id }, ...current];
+      const trimmed = next.slice(0, 120);
+      const kept = new Set(trimmed.map((c) => c.id));
+      next.slice(120).forEach((c) => {
+        if (c?.id && !kept.has(c.id)) deleteCallAudio(c.id).catch(() => {});
+      });
+      return trimmed;
+    });
   }, []);
 
   const changeSettings = useCallback((patch) => {
@@ -175,6 +185,7 @@ export default function App() {
 
   const clearAll = useCallback(() => {
     clearEverything();
+    clearAllAudio().catch(() => {});
     setProfiles([]);
     setCalls([]);
     setSettings({ ...DEFAULT_SETTINGS });

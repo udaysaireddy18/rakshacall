@@ -2090,6 +2090,11 @@ input::placeholder, textarea::placeholder { color: #6f769b; }
   color: var(--ink-3);
 }
 
+.audio-player {
+  width: 100%;
+  display: block;
+}
+
 .stack-sm { display: flex; flex-direction: column; gap: 14px; }
 .muted { color: var(--ink-3); }
 
