@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS = {
   liveWindowSec: 3,
   liveIntervalMs: 2600,
   soundAlerts: true,
+  autoSaveMode: 'off', // off | unsaved | all
   autoSaveUnsaved: false,
   autoSaveAll: false,
 };
@@ -56,7 +57,21 @@ export const loadCalls = () => {
 };
 export const saveCalls = (calls) => write(KEYS.calls, calls.slice(0, 120));
 
-export const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) });
+export const loadSettings = () => {
+  const merged = { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
+  let mode = merged.autoSaveMode;
+  if (!['off', 'unsaved', 'all'].includes(mode)) {
+    if (merged.autoSaveAll) mode = 'all';
+    else if (merged.autoSaveUnsaved) mode = 'unsaved';
+    else mode = 'off';
+  }
+  return {
+    ...merged,
+    autoSaveMode: mode,
+    autoSaveAll: mode === 'all',
+    autoSaveUnsaved: mode === 'unsaved',
+  };
+};
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });
 
 export function exportAll(profiles, calls, settings) {

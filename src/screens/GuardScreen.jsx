@@ -88,8 +88,22 @@ export default function GuardScreen({ profiles, calls, settings, onNavigate }) {
               RakshaCall learns your family&apos;s real voices and warns you during the call, before you send any money.
             </p>
             <div className="hero__actions">
-              <button type="button" className="btn btn--primary btn--lg" onClick={() => onNavigate('call')}>
-                Start a live call check
+              <button
+                type="button"
+                className="btn btn--primary btn--lg"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem('rakshacall.callIntent', 'unsaved');
+                  } catch {
+                    /* ignore */
+                  }
+                  onNavigate('call');
+                }}
+              >
+                Check suspicious call
+              </button>
+              <button type="button" className="btn btn--ghost btn--lg" onClick={() => onNavigate('call')}>
+                Start live call check
               </button>
               <button type="button" className="btn btn--ghost btn--lg" onClick={() => onNavigate('lab')}>
                 Check a recording

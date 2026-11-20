@@ -118,13 +118,40 @@ export default function SettingsScreen({
         />
       </Card>
 
-      <Card title="Call history" subtitle="Control saving of checks.">
-        <Toggle
-          checked={settings.autoSaveAll ?? settings.autoSaveUnsaved ?? false}
-          onChange={(value) => onChange({ autoSaveAll: value, autoSaveUnsaved: value })}
-          label="Auto-save all calls"
-          hint="When enabled, every live call check is automatically recorded. When disabled, nothing is saved."
-        />
+      <Card
+        title="Call history"
+        subtitle="Choose when live call checks should be saved automatically."
+      >
+        <div className="radio-group">
+          {[
+            ['off', 'Off', 'Do not save checks automatically.'],
+            ['unsaved', 'Unsaved numbers only (Recommended)', 'Auto-save checks when the caller is marked as an unsaved/new number.'],
+            ['all', 'All checks', 'Save every live call check when you tap Stop.'],
+          ].map(([value, label, hint]) => {
+            const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
+            return (
+              <label key={value} className={`radio ${mode === value ? 'radio--active' : ''}`.trim()}>
+                <input
+                  type="radio"
+                  name="autosave-settings"
+                  value={value}
+                  checked={mode === value}
+                  onChange={() =>
+                    onChange({
+                      autoSaveMode: value,
+                      autoSaveAll: value === 'all',
+                      autoSaveUnsaved: value === 'unsaved',
+                    })
+                  }
+                />
+                <span className="radio__text">
+                  <span className="radio__label">{label}</span>
+                  <span className="radio__hint">{hint}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
       </Card>
 
       <Card title="Your data" subtitle="Everything is stored in this browser only. There is no account and no server.">
@@ -210,6 +237,30 @@ export default function SettingsScreen({
             transfer.
           </li>
         </ul>
+      </Card>
+
+      <Card title="App updates" subtitle="Get the latest version of RakshaCall directly.">
+        <div className="row row--between row--wrap">
+          <div>
+            <p className="prose"><strong>Current version:</strong> v1.0.1</p>
+            <p className="fineprint">Tap below to download and install the latest APK. Data stays on your device.</p>
+          </div>
+        </div>
+        <div className="row row--wrap">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              // Replace with your actual update link
+              window.open('https://github.com/yourusername/rakshacall/releases/latest/download/app-debug.apk', '_blank');
+            }}
+          >
+            Download latest APK
+          </button>
+        </div>
+        <p className="note">
+          On Android, installing over the existing app will update it without losing your profiles, history, or settings.
+        </p>
       </Card>
 
       <Card title="About" tone="muted">

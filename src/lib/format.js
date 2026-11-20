@@ -50,9 +50,13 @@ export function riskTone(score) {
 }
 
 export function riskLabel(score) {
-  if (score >= 65) return 'High risk';
-  if (score >= 35) return 'Be careful';
-  return 'Low risk';
+  if (score >= 65) return 'Scam/Spam likely';
+  if (score >= 35) return 'Unclear — verify';
+  return 'Looks safe';
+}
+
+export function resultLabel(score) {
+  return riskLabel(score);
 }
 
 export function verdictText(verdict, name = 'this person') {

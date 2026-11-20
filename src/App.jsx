@@ -7,6 +7,7 @@ import SettingsScreen from './screens/SettingsScreen.jsx';
 import InstallScreen from './screens/InstallScreen.jsx';
 import HistoryScreen from './screens/HistoryScreen.jsx';
 import AutoSaveScreen from './screens/AutoSaveScreen.jsx';
+import SplashScreen from './components/SplashScreen.jsx';
 import { useInstalled } from './lib/install.js';
 import {
   DEFAULT_SETTINGS,
@@ -131,6 +132,7 @@ const NAV = [
 /* ------------------------------------------------------------------ */
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [route, navigate] = useRoute();
   const installed = useInstalled();
   const [profiles, setProfiles] = useState(loadProfiles);
@@ -187,6 +189,10 @@ export default function App() {
   const secure = window.isSecureContext;
   const microphoneOk = Boolean(navigator.mediaDevices?.getUserMedia);
 
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
   return (
     <div className="app">
       <header className="topbar">
@@ -226,9 +232,6 @@ export default function App() {
         </nav>
 
         <div className="topbar__actions">
-          <span className="header__badge" title="All processing happens on this device">
-            <span className="dot" /> On-device
-          </span>
           {!installed && (
             <a
               className="topbar__apk"

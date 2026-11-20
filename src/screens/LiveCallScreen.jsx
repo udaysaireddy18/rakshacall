@@ -49,6 +49,18 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
   useEffect(() => { transcriptRef.current = transcript; }, [transcript]);
 
   useEffect(() => {
+    try {
+      const intent = sessionStorage.getItem('rakshacall.callIntent');
+      if (intent === 'unsaved') {
+        setNewNumber(true);
+        sessionStorage.removeItem('rakshacall.callIntent');
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
     if (profiles.length && !profiles.some((p) => p.id === claimedId)) {
       setClaimedId(profiles[0].id);
     }
@@ -178,8 +190,9 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
     setElapsed(0);
 
     if (snapshot) {
-      const autoSaveAll = settings.autoSaveAll ?? settings.autoSaveUnsaved ?? false;
-      if (autoSaveAll) {
+      const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
+      const shouldSave = mode === 'all' || (mode === 'unsaved' && newNumberRef.current);
+      if (shouldSave) {
         onSaveCall({
           at: snapshot.at,
           claimedId: claimedIdRef.current,
@@ -195,9 +208,9 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
           durationSec: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
           fromUnsavedNumber: newNumberRef.current,
         });
-        notify?.('Check saved to your device.');
+        notify?.('Check saved to History.');
       } else {
-        notify?.('Check not saved (auto-save disabled).');
+        notify?.(mode === 'unsaved' ? 'Check not saved (only unsaved-number checks are auto-saved).' : 'Check not saved (auto-save is off).');
       }
     }
     liveRef.current = null;

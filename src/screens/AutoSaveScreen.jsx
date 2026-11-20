@@ -1,7 +1,21 @@
-import { Card, Toggle } from '../components/ui.jsx';
+import { Card } from '../components/ui.jsx';
+
+const OPTIONS = [
+  ['off', 'Off', 'Do not save checks automatically. Good for testing.'],
+  ['unsaved', 'Unsaved numbers only (Recommended)', 'Auto-save checks when the caller is marked as an unsaved/new number.'],
+  ['all', 'All checks', 'Save every live call check when you tap Stop.'],
+];
 
 export default function AutoSaveScreen({ settings, onChange, onNavigate }) {
-  const autoSave = settings.autoSaveAll ?? settings.autoSaveUnsaved ?? false;
+  const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
+
+  const setMode = (value) => {
+    onChange({
+      autoSaveMode: value,
+      autoSaveAll: value === 'all',
+      autoSaveUnsaved: value === 'unsaved',
+    });
+  };
 
   return (
     <div className="stack">
@@ -9,7 +23,7 @@ export default function AutoSaveScreen({ settings, onChange, onNavigate }) {
         <div>
           <h1 className="page-title">Auto Save</h1>
           <p className="page-sub">
-            Decide if live call checks should be recorded automatically when you stop them.
+            Choose when live call checks should be saved to History automatically.
           </p>
         </div>
         <button type="button" className="btn btn--ghost" onClick={() => onNavigate('history')}>
@@ -18,29 +32,45 @@ export default function AutoSaveScreen({ settings, onChange, onNavigate }) {
       </div>
 
       <Card
-        title="Record calls"
-        subtitle="Only record when this option is turned on. If it's off, nothing gets saved."
+        title="Save checks automatically"
+        subtitle="Saved checks include verdict, risk score, reasons, and whether the number was unsaved."
       >
-        <Toggle
-          checked={autoSave}
-          onChange={(value) => onChange({ autoSaveAll: value, autoSaveUnsaved: value })}
-          label="Auto-save all live calls"
-          hint="When enabled, every live call check is saved to History after you tap Stop. When disabled, no calls are saved at all."
-        />
+        <div className="radio-group">
+          {OPTIONS.map(([value, label, hint]) => (
+            <label key={value} className={`radio ${mode === value ? 'radio--active' : ''}`.trim()}>
+              <input
+                type="radio"
+                name="autosave"
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
+              />
+              <span className="radio__text">
+                <span className="radio__label">{label}</span>
+                <span className="radio__hint">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </Card>
 
       <Card title="How it works" tone="muted">
         <ul className="rules rules--plain">
-          <li>Go to <strong>Live call</strong> tab and start a check.</li>
-          <li>Put call on speaker and let it analyze.</li>
+          <li>Go to <strong>Live call</strong> and start a check (put the call on speaker).</li>
+          <li>If the call is from an unknown number, tick <strong>“Call is from a number I have not saved”</strong>.</li>
           <li>Tap <strong>Stop check</strong> when done.</li>
-          <li>If this is ON, it'll save to <strong>History</strong>. If OFF, it'll say "Check not saved".</li>
+          <li>
+            {mode === 'all' && 'All checks will be saved to History.'}
+            {mode === 'unsaved' && 'Only checks marked as unsaved/new number will be saved to History.'}
+            {mode === 'off' && 'Checks will not be saved unless you change this setting.'}
+          </li>
         </ul>
       </Card>
 
       <Card title="Tip">
         <p className="prose">
-          Keep this <strong>OFF</strong> by default to avoid saving every test. Turn it <strong>ON</strong> only when you actually want to record suspicious calls.
+          For most people, <strong>Unsaved numbers only</strong> is best — it captures suspicious unknown calls without
+          saving every test.
         </p>
       </Card>
     </div>
