@@ -12,6 +12,7 @@ import { useInstalled } from './lib/install.js';
 import { clearAllAudio, deleteCallAudio } from './lib/audioStore.js';
 import {
   DEFAULT_SETTINGS,
+  applyCallRetention,
   clearEverything,
   loadCalls,
   loadProfiles,
@@ -134,7 +135,11 @@ export default function App() {
   const [route, navigate] = useRoute();
   const installed = useInstalled();
   const [profiles, setProfiles] = useState(loadProfiles);
-  const [calls, setCalls] = useState(loadCalls);
+  const [calls, setCalls] = useState(() => {
+    const loaded = loadCalls();
+    const s = loadSettings() || DEFAULT_SETTINGS;
+    return applyCallRetention(loaded, s.historyRetentionDays);
+  });
   const [settings, setSettings] = useState(() => loadSettings() || DEFAULT_SETTINGS);
   const [toasts, setToasts] = useState([]);
   const navItems = NAV;
@@ -186,7 +191,23 @@ export default function App() {
   }, []);
 
   const changeSettings = useCallback((patch) => {
-    setSettings((current) => ({ ...current, ...patch }));
+    setSettings((current) => {
+      const next = { ...current, ...patch };
+      if (Object.prototype.hasOwnProperty.call(patch, 'historyRetentionDays')) {
+        setCalls((prev) => {
+          const kept = applyCallRetention(prev, next.historyRetentionDays);
+          const keptIds = new Set(kept.map((c) => c.id));
+          prev.forEach((c) => { if (c?.id && !keptIds.has(c.id)) deleteCallAudio(c.id).catch(() => {}); });
+          return kept;
+        });
+      }
+      return next;
+    });
+  }, []);
+
+  const deleteAllAudio = useCallback(async () => {
+    await clearAllAudio();
+    setCalls((current) => current.map((c) => (c?.hasAudio ? { ...c, hasAudio: false } : c)));
   }, []);
 
   const clearAll = useCallback(() => {
@@ -321,6 +342,7 @@ export default function App() {
               calls={calls}
               onClearAll={clearAll}
               onImport={importData}
+              onDeleteAllAudio={deleteAllAudio}
               notify={notify}
             />
           )}

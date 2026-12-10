@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Card, SensitivityNote, Stat, Toggle } from '../components/ui.jsx';
+import { getAudioStorageBytes } from '../lib/audioStore.js';
 import { estimateStorageBytes, exportAll, downloadJson } from '../lib/storage.js';
 
 const LANGUAGES = [
@@ -23,11 +24,19 @@ export default function SettingsScreen({
   calls,
   onClearAll,
   onImport,
+  onDeleteAllAudio,
   notify,
 }) {
   const fileRef = useRef(null);
   const [importError, setImportError] = useState('');
+  const [audioBytes, setAudioBytes] = useState(0);
   const storageBytes = estimateStorageBytes();
+
+  useEffect(() => {
+    let alive = true;
+    getAudioStorageBytes().then((bytes) => { if (alive) setAudioBytes(bytes); }).catch(() => {});
+    return () => { alive = false; };
+  }, [calls]);
 
   const exportData = () => {
     downloadJson(exportAll(profiles, calls, settings), `rakshacall-backup-${new Date().toISOString().slice(0, 10)}.json`);
@@ -160,6 +169,7 @@ export default function SettingsScreen({
           <Stat label="Saved checks" value={calls.length} />
           <Stat label="Local storage used" value={`${(storageBytes / 1024).toFixed(1)} KB`} />
         </div>
+        <p className="note">Saved audio clips (local): about {(audioBytes / (1024 * 1024)).toFixed(2)} MB. Backups do not include audio clips.</p>
 
         <div className="row row--wrap">
           <button type="button" className="btn" onClick={exportData}>
@@ -175,6 +185,19 @@ export default function SettingsScreen({
             hidden
             onChange={(event) => handleImport(event.target.files?.[0])}
           />
+          <button
+            type="button"
+            className="btn btn--danger-ghost"
+            onClick={async () => {
+              const ok = window.confirm('Delete all saved audio clips from this device? Saved check details will remain.');
+              if (!ok) return;
+              await onDeleteAllAudio?.();
+              setAudioBytes(0);
+              notify?.('Saved audio clips deleted.');
+            }}
+          >
+            Delete audio clips
+          </button>
           <button type="button" className="btn btn--danger-ghost" onClick={clearAll}>
             Delete all local data
           </button>

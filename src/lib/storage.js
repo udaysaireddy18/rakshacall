@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   autoSaveMode: 'off', // off | unsaved | all
   autoSaveUnsaved: false,
   autoSaveAll: false,
+  historyRetentionDays: 0, // 0 = keep forever
 };
 
 export const newId = (prefix = 'id') =>
@@ -65,11 +66,16 @@ export const loadSettings = () => {
     else if (merged.autoSaveUnsaved) mode = 'unsaved';
     else mode = 'off';
   }
+  const allowedDays = [0, 7, 30, 90];
+  const historyRetentionDays = allowedDays.includes(Number(merged.historyRetentionDays))
+    ? Number(merged.historyRetentionDays)
+    : 0;
   return {
     ...merged,
     autoSaveMode: mode,
     autoSaveAll: mode === 'all',
     autoSaveUnsaved: mode === 'unsaved',
+    historyRetentionDays,
   };
 };
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });
@@ -109,6 +115,16 @@ export function estimateStorageBytes() {
   } catch {
     return 0;
   }
+}
+
+export function applyCallRetention(calls, days) {
+  const keepDays = Number(days || 0);
+  if (!keepDays || !Array.isArray(calls)) return Array.isArray(calls) ? calls : [];
+  const cutoff = Date.now() - keepDays * 24 * 60 * 60 * 1000;
+  return calls.filter((c) => {
+    const t = new Date(c?.at || 0).getTime();
+    return Number.isFinite(t) ? t >= cutoff : true;
+  });
 }
 
 export { KEYS };

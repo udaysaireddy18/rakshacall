@@ -160,3 +160,29 @@ export async function clearAllAudio() {
     return false;
   }
 }
+
+export async function getAudioStorageBytes() {
+  if (typeof indexedDB === 'undefined') return 0;
+  try {
+    const db = await openDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const store = tx.objectStore(STORE);
+      let total = 0;
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        const v = cursor.value;
+        const size = Number(v?.bytes) || Number(v?.blob?.size) || 0;
+        total += size;
+        cursor.continue();
+      };
+      tx.oncomplete = () => { db.close(); resolve(total); };
+      tx.onerror = () => { db.close(); resolve(total); };
+      tx.onabort = () => { db.close(); resolve(total); };
+    });
+  } catch {
+    return 0;
+  }
+}
