@@ -49,7 +49,25 @@ function buildReport(call) {
   return lines.join('\n');
 }
 
-export default function HistoryScreen({ calls, profiles, onNavigate }) {
+const STATUS_OPTIONS = [
+  ['needs_review', 'Needs review'],
+  ['scam', 'Confirmed scam'],
+  ['legit', 'Legit / safe'],
+  ['unsure', 'Not sure'],
+];
+
+function statusLabel(value) {
+  return STATUS_OPTIONS.find(([v]) => v === value)?.[1] || 'Needs review';
+}
+
+function statusTone(value) {
+  if (value === 'scam') return 'danger';
+  if (value === 'legit') return 'ok';
+  if (value === 'unsure') return 'warn';
+  return 'neutral';
+}
+
+export default function HistoryScreen({ calls, profiles, onNavigate, onUpdateCall, onDeleteCall, notify }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
@@ -63,6 +81,13 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
   );
 
   useEffect(() => { setActionMsg(''); }, [selected?.id]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const fresh = calls.find((c) => c.id === selected.id);
+    if (fresh && fresh !== selected) setSelected(fresh);
+    if (!fresh) setSelected(null);
+  }, [calls, selected]);
 
   useEffect(() => {
     let cancelled = false;
@@ -241,6 +266,7 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
                     <Badge tone={riskTone(call.risk)}>
                       {Math.round(call.risk || 0)}/100 · {riskLabel(call.risk)}
                     </Badge>
+                    <Badge tone={statusTone(call.userStatus || 'needs_review')}>{statusLabel(call.userStatus || 'needs_review')}</Badge>
                     <span className="call-list__open">Details ›</span>
                   </div>
                 </button>
@@ -298,6 +324,27 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
               </Card>
             </div>
 
+            <Card title="Review status" tone="muted" className="card--inset">
+              <div className="row row--wrap" style={{ alignItems: 'center' }}>
+                <label className="muted-sm" htmlFor="reviewStatus">Mark this check as:</label>
+                <select
+                  id="reviewStatus"
+                  className="select"
+                  value={selected.userStatus || 'needs_review'}
+                  onChange={(e) => {
+                    onUpdateCall?.(selected.id, { userStatus: e.target.value });
+                    notify?.('Check status updated.');
+                  }}
+                >
+                  {STATUS_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <Badge tone={statusTone(selected.userStatus || 'needs_review')}>{statusLabel(selected.userStatus || 'needs_review')}</Badge>
+              </div>
+              <p className="note">Use this after you verify the call (call back / safe word) so your history is easier to review.</p>
+            </Card>
+
             <Card title="Reasons detected" tone="muted" className="card--inset">
               {Array.isArray(selected.reasons) && selected.reasons.length > 0 ? (
                 <ul className="rules rules--plain">
@@ -345,6 +392,19 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
                 <a className="btn btn--sm btn--ghost" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">
                   Report cybercrime
                 </a>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--danger-ghost"
+                  onClick={() => {
+                    const ok = window.confirm('Delete this saved check? This will also remove its saved audio clip.');
+                    if (!ok) return;
+                    onDeleteCall?.(selected.id);
+                    setSelected(null);
+                    notify?.('Check deleted.');
+                  }}
+                >
+                  Delete check
+                </button>
               </div>
               {actionMsg && <p className="note">{actionMsg}</p>}
             </Card>

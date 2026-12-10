@@ -176,6 +176,15 @@ export default function App() {
     });
   }, []);
 
+  const updateCall = useCallback((id, patch) => {
+    setCalls((current) => current.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: new Date().toISOString() } : c)));
+  }, []);
+
+  const deleteCall = useCallback((id) => {
+    setCalls((current) => current.filter((c) => c.id !== id));
+    deleteCallAudio(id).catch(() => {});
+  }, []);
+
   const changeSettings = useCallback((patch) => {
     setSettings((current) => ({ ...current, ...patch }));
   }, []);
@@ -291,7 +300,16 @@ export default function App() {
             />
           )}
           {route === 'autosave' && <AutoSaveScreen settings={settings} onChange={changeSettings} onNavigate={navigate} />}
-          {route === 'history' && <HistoryScreen calls={calls} profiles={profiles} onNavigate={navigate} />}
+          {route === 'history' && (
+            <HistoryScreen
+              calls={calls}
+              profiles={profiles}
+              onNavigate={navigate}
+              onUpdateCall={updateCall}
+              onDeleteCall={deleteCall}
+              notify={notify}
+            />
+          )}
           {route === 'lab' && (
             <LabScreen profiles={profiles} settings={settings} notify={notify} onNavigate={navigate} />
           )}
