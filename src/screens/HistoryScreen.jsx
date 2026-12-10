@@ -37,16 +37,27 @@ function buildReport(call) {
     `Number status: ${call?.fromUnsavedNumber ? 'Unsaved/new number' : 'Not marked as unsaved'}`,
     `Result: ${riskLabel(call?.risk || 0)} (${Math.round(call?.risk || 0)}/100)`,
     `Voice check: ${verdictText(call?.verdict, name)}`,
+    `Review status: ${statusLabel(call?.userStatus || 'needs_review')}`,
     `Scam script score: ${Math.round(call?.script || 0)}/100`,
     `Audio cues (experimental): ${Math.round(call?.spoof || 0)}/100`,
   ];
   if (call?.headline) lines.push(`Summary: ${call.headline}`);
+  if (call?.note) lines.push(`User note: ${call.note}`);
   if (Array.isArray(call?.reasons) && call.reasons.length) {
     lines.push('Reasons:');
     call.reasons.forEach((r) => lines.push(`- ${r}`));
   }
   lines.push('Advice: Hang up, call back on the saved number, and ask the family safe word. Never share OTP/PIN or send money under pressure.');
   return lines.join('\n');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 const STATUS_OPTIONS = [
@@ -168,6 +179,51 @@ export default function HistoryScreen({ calls, profiles, onNavigate, onUpdateCal
       }
     }
     await copyReport(call);
+  };
+
+  const downloadEvidence = (call) => {
+    const name = call?.claimedName || 'Unknown caller';
+    const reasons = Array.isArray(call?.reasons) ? call.reasons : [];
+    const advice = Array.isArray(call?.advice) ? call.advice : [];
+    const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>RakshaCall Evidence Report</title>
+<style>
+body{font-family:Arial,sans-serif;margin:24px;color:#111;line-height:1.45}
+h1{margin:0 0 8px;font-size:24px} .muted{color:#555}
+.card{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:180px 1fr;gap:6px 12px}
+dt{font-weight:600;color:#333} dd{margin:0}
+ul{margin:6px 0 0 18px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#eee;font-weight:600}
+</style></head><body>
+<h1>RakshaCall Evidence Report</h1>
+<p class="muted">Generated on ${escapeHtml(new Date().toLocaleString())}. Stored on device by the user.</p>
+<div class="card"><span class="badge">${escapeHtml(riskLabel(call?.risk || 0))} (${Math.round(call?.risk || 0)}/100)</span>
+<p><strong>Summary:</strong> ${escapeHtml(call?.headline || 'No summary saved.')}</p></div>
+<div class="card"><dl class="grid">
+<dt>Time</dt><dd>${escapeHtml(formatDateTime(call?.at) || 'Unknown')}</dd>
+<dt>Claimed caller</dt><dd>${escapeHtml(name)}</dd>
+<dt>Number status</dt><dd>${call?.fromUnsavedNumber ? 'Unsaved/new number' : 'Not marked as unsaved'}</dd>
+<dt>Voice check</dt><dd>${escapeHtml(verdictText(call?.verdict, name))}</dd>
+<dt>Review status</dt><dd>${escapeHtml(statusLabel(call?.userStatus || 'needs_review'))}</dd>
+<dt>Scam script score</dt><dd>${Math.round(call?.script || 0)}/100</dd>
+<dt>Audio cues</dt><dd>${Math.round(call?.spoof || 0)}/100 (experimental)</dd>
+<dt>User note</dt><dd>${escapeHtml(call?.note || 'None')}</dd>
+</dl></div>
+<div class="card"><strong>Reasons</strong>${reasons.length ? `<ul>${reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : '<p class="muted">No reasons saved.</p>'}</div>
+<div class="card"><strong>Advice</strong>${advice.length ? `<ul>${advice.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : '<p class="muted">No advice saved.</p>'}</div>
+<p class="muted">Report cyber fraud (India): 1930 / cybercrime.gov.in. Always verify by calling back on a saved number.</p>
+</body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rakshacall-evidence-${(call?.at || new Date().toISOString()).slice(0, 10)}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setActionMsg('Evidence report downloaded.');
   };
 
   return (
@@ -342,6 +398,16 @@ export default function HistoryScreen({ calls, profiles, onNavigate, onUpdateCal
                 </select>
                 <Badge tone={statusTone(selected.userStatus || 'needs_review')}>{statusLabel(selected.userStatus || 'needs_review')}</Badge>
               </div>
+              <label className="field" style={{ marginTop: 10 }}>
+                <span className="field__label">Note (optional)</span>
+                <textarea
+                  className="textarea"
+                  rows={2}
+                  value={selected.note || ''}
+                  placeholder="e.g. Called back on saved number. It was a scam / It was really Dad."
+                  onChange={(e) => onUpdateCall?.(selected.id, { note: e.target.value })}
+                />
+              </label>
               <p className="note">Use this after you verify the call (call back / safe word) so your history is easier to review.</p>
             </Card>
 
@@ -380,6 +446,9 @@ export default function HistoryScreen({ calls, profiles, onNavigate, onUpdateCal
                 </button>
                 <button type="button" className="btn btn--sm" onClick={() => copyReport(selected)}>
                   Copy report
+                </button>
+                <button type="button" className="btn btn--sm" onClick={() => downloadEvidence(selected)}>
+                  Download evidence report
                 </button>
                 {selectedProfile?.phone && (
                   <a className="btn btn--sm" href={telHref(selectedProfile.phone)}>
