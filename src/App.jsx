@@ -118,13 +118,10 @@ const SaveIcon = () => (
 );
 
 const NAV = [
-  { id: 'guard', label: 'Guard', Icon: ShieldIcon },
-  { id: 'call', label: 'Live call', Icon: PhoneIcon },
-  { id: 'family', label: 'Family', Icon: UsersIcon },
-  { id: 'autosave', label: 'Auto Save', Icon: SaveIcon },
+  { id: 'guard', label: 'Home', Icon: ShieldIcon },
+  { id: 'call', label: 'Live Check', Icon: PhoneIcon },
   { id: 'history', label: 'History', Icon: ClockIcon },
-  { id: 'lab', label: 'Test lab', Icon: FlaskIcon },
-  { id: 'install', label: 'Get APK', Icon: DownloadIcon },
+  { id: 'family', label: 'Family', Icon: UsersIcon },
   { id: 'settings', label: 'Settings', Icon: GearIcon },
 ];
 
@@ -140,7 +137,7 @@ export default function App() {
   const [calls, setCalls] = useState(loadCalls);
   const [settings, setSettings] = useState(() => loadSettings() || DEFAULT_SETTINGS);
   const [toasts, setToasts] = useState([]);
-  const navItems = installed ? NAV.filter((item) => item.id !== 'install') : NAV;
+  const navItems = NAV;
 
   useEffect(() => { saveProfiles(profiles); }, [profiles]);
   useEffect(() => { saveCalls(calls); }, [calls]);
@@ -255,7 +252,7 @@ export default function App() {
               title="Get the Android APK"
             >
               <DownloadIcon />
-              <span>APK</span>
+              <span>Get app</span>
             </a>
           )}
         </div>

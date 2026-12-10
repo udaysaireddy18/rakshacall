@@ -2003,6 +2003,101 @@ input::placeholder, textarea::placeholder { color: #6f769b; }
 }
 
 /* ==================================================================
+   clean home / simplified ui
+   ================================================================== */
+
+.stack--clean { gap: 16px; }
+
+.hero--clean .hero__main--clean {
+  padding: 24px 20px;
+}
+.hero--clean .hero__title {
+  font-size: clamp(28px, 7vw, 42px);
+  margin-bottom: 8px;
+}
+.hero--clean .hero__body {
+  max-width: 520px;
+  margin-bottom: 18px;
+}
+.hero__actions--clean {
+  gap: 10px;
+}
+.hero__actions--clean .btn {
+  min-width: 0;
+}
+
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 14px 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.quick-stat:hover {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: var(--panel-hover);
+}
+.quick-stat--static {
+  cursor: default;
+}
+.quick-stat--static:hover {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.quick-stat__value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.quick-stat__value.is-danger { color: #f87171; }
+.quick-stat__label {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.setup-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.setup-cta__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.setup-cta__text {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.page-head--compact .page-title { margin-bottom: 4px; }
+.page-head--compact .page-sub { margin: 0; }
+
+@media (max-width: 600px) {
+  .hero--clean .hero__main--clean { padding: 20px 16px; }
+  .quick-stats { gap: 8px; }
+  .quick-stat { padding: 12px 10px; }
+  .quick-stat__value { font-size: 22px; }
+  .hero__actions--clean { flex-direction: column; }
+  .hero__actions--clean .btn { width: 100%; }
+}
+
+/* ==================================================================
    history & detail
    ================================================================== */
 
