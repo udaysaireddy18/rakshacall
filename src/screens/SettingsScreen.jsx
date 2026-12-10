@@ -127,6 +127,32 @@ export default function SettingsScreen({
         />
       </Card>
 
+      <Card title="Guardian contact" subtitle="Optional trusted person to alert when a call looks suspicious.">
+        <div className="form-grid">
+          <label className="field">
+            <span className="field__label">Guardian name</span>
+            <input
+              type="text"
+              className="input"
+              value={settings.guardianName || ''}
+              onChange={(e) => onChange({ guardianName: e.target.value })}
+              placeholder="e.g. Son / Daughter / Neighbor"
+            />
+          </label>
+          <label className="field">
+            <span className="field__label">Guardian phone</span>
+            <input
+              type="tel"
+              className="input"
+              value={settings.guardianPhone || ''}
+              onChange={(e) => onChange({ guardianPhone: e.target.value })}
+              placeholder="e.g. +91..."
+            />
+          </label>
+        </div>
+        <p className="note">Saved only on this device. Used for one-tap SMS alert from Live Check and History.</p>
+      </Card>
+
       <Card
         title="Call history"
         subtitle="Choose when live call checks should be saved automatically."

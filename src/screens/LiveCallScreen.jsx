@@ -20,6 +20,8 @@ const EMPTY_STATE = {
 };
 
 export default function LiveCallScreen({ profiles, settings, onSaveCall, notify, onNavigate }) {
+  const guardianPhone = settings.guardianPhone?.trim();
+  const guardianName = settings.guardianName?.trim() || 'Guardian';
   const [claimedId, setClaimedId] = useState(profiles[0]?.id || '');
   const [live, setLive] = useState(null);
   const [status, setStatus] = useState('idle');
@@ -447,6 +449,11 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
                   >
                     Share alert
                   </button>
+                  {guardianPhone && (
+                    <a className="btn btn--sm btn--ghost" href={smsHref(guardianPhone, `RakshaCall alert: ${live?.headline || 'Suspicious call'}. Risk ${live?.score ?? '?'} /100. ${claimedProfile?.name ? `Caller claimed to be ${claimedProfile.name}. ` : ''}Please check on me. Do not share OTP/money.`)}>
+                      SMS {guardianName}
+                    </a>
+                  )}
                 </div>
               </div>
             </Card>

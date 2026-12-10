@@ -325,6 +325,7 @@ export default function App() {
             <HistoryScreen
               calls={calls}
               profiles={profiles}
+              settings={settings}
               onNavigate={navigate}
               onUpdateCall={updateCall}
               onDeleteCall={deleteCall}

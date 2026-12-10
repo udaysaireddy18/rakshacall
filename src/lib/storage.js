@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS = {
   autoSaveUnsaved: false,
   autoSaveAll: false,
   historyRetentionDays: 0, // 0 = keep forever
+  guardianName: '',
+  guardianPhone: '',
 };
 
 export const newId = (prefix = 'id') =>

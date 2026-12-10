@@ -8,6 +8,7 @@ import {
   riskLabel,
   riskTone,
   telHref,
+  smsHref,
   verdictText,
 } from '../lib/format.js';
 
@@ -78,7 +79,7 @@ function statusTone(value) {
   return 'neutral';
 }
 
-export default function HistoryScreen({ calls, profiles, onNavigate, onUpdateCall, onDeleteCall, notify }) {
+export default function HistoryScreen({ calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, notify }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
@@ -453,6 +454,11 @@ ul{margin:6px 0 0 18px}
                 {selectedProfile?.phone && (
                   <a className="btn btn--sm" href={telHref(selectedProfile.phone)}>
                     Call saved number
+                  </a>
+                )}
+                {settings?.guardianPhone && (
+                  <a className="btn btn--sm" href={smsHref(settings.guardianPhone, buildReport(selected))}>
+                    SMS guardian
                   </a>
                 )}
                 <a className="btn btn--sm btn--ghost" href="tel:1930">
