@@ -7,6 +7,7 @@ import {
   relativeTime,
   riskLabel,
   riskTone,
+  telHref,
   verdictText,
 } from '../lib/format.js';
 
@@ -27,12 +28,41 @@ function matchesFilter(call, filter) {
   return true;
 }
 
+function buildReport(call) {
+  const name = call?.claimedName || 'Unknown caller';
+  const lines = [
+    'RakshaCall suspicious call report',
+    `Time: ${formatDateTime(call?.at) || 'Unknown'}`,
+    `Claimed caller: ${name}`,
+    `Number status: ${call?.fromUnsavedNumber ? 'Unsaved/new number' : 'Not marked as unsaved'}`,
+    `Result: ${riskLabel(call?.risk || 0)} (${Math.round(call?.risk || 0)}/100)`,
+    `Voice check: ${verdictText(call?.verdict, name)}`,
+    `Scam script score: ${Math.round(call?.script || 0)}/100`,
+    `Audio cues (experimental): ${Math.round(call?.spoof || 0)}/100`,
+  ];
+  if (call?.headline) lines.push(`Summary: ${call.headline}`);
+  if (Array.isArray(call?.reasons) && call.reasons.length) {
+    lines.push('Reasons:');
+    call.reasons.forEach((r) => lines.push(`- ${r}`));
+  }
+  lines.push('Advice: Hang up, call back on the saved number, and ask the family safe word. Never share OTP/PIN or send money under pressure.');
+  return lines.join('\n');
+}
+
 export default function HistoryScreen({ calls, profiles, onNavigate }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const [audioUrl, setAudioUrl] = useState('');
   const [audioLoading, setAudioLoading] = useState(false);
+  const [actionMsg, setActionMsg] = useState('');
+
+  const selectedProfile = useMemo(
+    () => profiles.find((p) => p.id === selected?.claimedId) || null,
+    [profiles, selected]
+  );
+
+  useEffect(() => { setActionMsg(''); }, [selected?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,35 +121,51 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
     });
   }, [sorted, filter, query]);
 
+  const copyReport = async (call) => {
+    const text = buildReport(call);
+    try {
+      await navigator.clipboard?.writeText(text);
+      setActionMsg('Report copied.');
+    } catch {
+      setActionMsg('Could not copy. You can manually select the text.');
+    }
+  };
+
+  const shareReport = async (call) => {
+    const text = buildReport(call);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'RakshaCall report', text });
+        setActionMsg('Report shared.');
+        return;
+      } catch {
+        /* user cancelled or share failed; fall back to copy */
+      }
+    }
+    await copyReport(call);
+  };
+
   return (
     <div className="stack">
-      <div className="page-head">
+      <div className="page-head page-head--compact">
         <div>
-          <h1 className="page-title">Call History</h1>
-          <p className="page-sub">
-            Saved live call checks on this device. Tap a check to see full details and reasons.
-          </p>
+          <h1 className="page-title">History</h1>
+          <p className="page-sub">Saved checks on this device. Tap one for details.</p>
         </div>
-        <button type="button" className="btn btn--primary" onClick={() => onNavigate('call')}>
-          Start new check
-        </button>
       </div>
 
-      <div className="grid grid--3">
-        <div className="stat">
-          <span className="stat__label">Total checks</span>
-          <span className="stat__value">{calls.length}</span>
-          <span className="stat__hint">{lastCheck ? `Last: ${relativeTime(lastCheck.at)}` : 'No checks yet'}</span>
+      <div className="quick-stats">
+        <div className="quick-stat quick-stat--static">
+          <span className="quick-stat__value">{calls.length}</span>
+          <span className="quick-stat__label">Total</span>
         </div>
-        <div className="stat">
-          <span className="stat__label">Scam/Spam likely</span>
-          <span className="stat__value">{highRisk}</span>
-          <span className="stat__hint">{highRisk ? 'Review flagged calls' : 'Nothing flagged'}</span>
+        <div className="quick-stat quick-stat--static">
+          <span className={`quick-stat__value ${highRisk ? 'is-danger' : ''}`.trim()}>{highRisk}</span>
+          <span className="quick-stat__label">Scam likely</span>
         </div>
-        <div className="stat">
-          <span className="stat__label">Unsaved number checks</span>
-          <span className="stat__value">{unsavedCount}</span>
-          <span className="stat__hint">{profiles.length} family voice{profiles.length === 1 ? '' : 's'} enrolled</span>
+        <div className="quick-stat quick-stat--static">
+          <span className="quick-stat__value">{unsavedCount}</span>
+          <span className="quick-stat__label">Unsaved</span>
         </div>
       </div>
 
@@ -204,13 +250,7 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
         )}
       </Card>
 
-      <Card title="Quick tips" tone="muted">
-        <ul className="rules rules--plain">
-          <li>Always verify money or OTP requests by calling back on a saved number and asking a safe word.</li>
-          <li>Calls from unsaved numbers asking for money, secrecy, or urgency are usually high risk.</li>
-          <li>Use <strong>Auto Save → Unsaved numbers only</strong> to capture suspicious unknown calls automatically.</li>
-        </ul>
-      </Card>
+
 
       <Modal
         open={Boolean(selected)}
@@ -284,6 +324,29 @@ export default function HistoryScreen({ calls, profiles, onNavigate }) {
                   No audio clip saved for this check. Audio is saved when a live check is recorded to History.
                 </p>
               )}
+            </Card>
+
+            <Card title="Actions" tone="muted" className="card--inset">
+              <div className="row row--wrap">
+                <button type="button" className="btn btn--sm btn--primary" onClick={() => shareReport(selected)}>
+                  Share report
+                </button>
+                <button type="button" className="btn btn--sm" onClick={() => copyReport(selected)}>
+                  Copy report
+                </button>
+                {selectedProfile?.phone && (
+                  <a className="btn btn--sm" href={telHref(selectedProfile.phone)}>
+                    Call saved number
+                  </a>
+                )}
+                <a className="btn btn--sm btn--ghost" href="tel:1930">
+                  Call 1930
+                </a>
+                <a className="btn btn--sm btn--ghost" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">
+                  Report cybercrime
+                </a>
+              </div>
+              {actionMsg && <p className="note">{actionMsg}</p>}
             </Card>
           </div>
         )}
