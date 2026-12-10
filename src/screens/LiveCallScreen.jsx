@@ -406,29 +406,49 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
                 ))}
               </ol>
 
-              {claimedProfile && (
-                <div className="verify-box">
-                  <p className="verify-box__title">Verify with {claimedProfile.name}</p>
-                  {claimedProfile.safeWord ? (
-                    <p className="verify-box__line">
-                      Ask for the family safe word. It should be <strong>{claimedProfile.safeWord}</strong>.
-                    </p>
-                  ) : (
-                    <p className="verify-box__line">No safe word set for this person yet.</p>
+              <div className="verify-box">
+                <p className="verify-box__title">
+                  {claimedProfile ? `Verify with ${claimedProfile.name}` : 'Quick safety actions'}
+                </p>
+                {claimedProfile?.safeWord ? (
+                  <p className="verify-box__line">
+                    Ask for the family safe word. It should be <strong>{claimedProfile.safeWord}</strong>.
+                  </p>
+                ) : (
+                  <p className="verify-box__line">
+                    {claimedProfile ? 'No safe word set for this person yet.' : 'If this is a suspicious call, hang up and verify using a saved number.'}
+                  </p>
+                )}
+                <div className="verify-box__actions">
+                  {claimedProfile?.phone && (
+                    <a className="btn btn--sm btn--primary" href={telHref(claimedProfile.phone)}>
+                      Call saved number
+                    </a>
                   )}
-                  {claimedProfile.challengeQ && (
-                    <p className="verify-box__line">
-                      Private question: <strong>{claimedProfile.challengeQ}</strong>
-                      {claimedProfile.challengeA ? ` — answer: “${claimedProfile.challengeA}”` : ''}
-                    </p>
-                  )}
-                  <div className="verify-box__actions">
-                    <button type="button" className="btn btn--sm btn--primary" onClick={() => setVerifyOpen(true)}>
-                      Open verification steps
-                    </button>
-                  </div>
+                  <button type="button" className="btn btn--sm" onClick={() => setVerifyOpen(true)}>
+                    Safety steps
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    onClick={async () => {
+                      const text = `RakshaCall alert: ${live?.headline || 'Suspicious call'}. Risk ${live?.score ?? '?'} /100. ${claimedProfile?.name ? `Caller claimed to be ${claimedProfile.name}. ` : ''}Do not share OTP/money. Call back on a saved number.`;
+                      try {
+                        if (navigator.share) {
+                          await navigator.share({ title: 'RakshaCall alert', text });
+                        } else {
+                          await navigator.clipboard?.writeText(text);
+                          notify?.('Alert copied.');
+                        }
+                      } catch {
+                        /* ignore */
+                      }
+                    }}
+                  >
+                    Share alert
+                  </button>
                 </div>
-              )}
+              </div>
             </Card>
           </div>
         </>
@@ -535,6 +555,8 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
           >
             Copy alert for a guardian
           </button>
+          <a className="btn btn--ghost" href="tel:1930">Call 1930 (India)</a>
+          <a className="btn btn--ghost" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">Open cybercrime.gov.in</a>
         </div>
 
         {!claimedProfile?.phone && (
