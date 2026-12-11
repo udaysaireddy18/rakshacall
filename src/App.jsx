@@ -10,6 +10,7 @@ import AutoSaveScreen from './screens/AutoSaveScreen.jsx';
 import SplashScreen from './components/SplashScreen.jsx';
 import { useInstalled } from './lib/install.js';
 import { clearAllAudio, deleteCallAudio } from './lib/audioStore.js';
+import { hasLock, verifyLock, clearLock } from './lib/lock.js';
 import {
   DEFAULT_SETTINGS,
   applyCallRetention,
@@ -142,6 +143,9 @@ export default function App() {
   });
   const [settings, setSettings] = useState(() => loadSettings() || DEFAULT_SETTINGS);
   const [toasts, setToasts] = useState([]);
+  const [locked, setLocked] = useState(() => hasLock());
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
   const navItems = NAV;
 
   useEffect(() => { saveProfiles(profiles); }, [profiles]);
@@ -213,6 +217,8 @@ export default function App() {
   const clearAll = useCallback(() => {
     clearEverything();
     clearAllAudio().catch(() => {});
+    clearLock();
+    setLocked(false);
     setProfiles([]);
     setCalls([]);
     setSettings({ ...DEFAULT_SETTINGS });
@@ -229,6 +235,52 @@ export default function App() {
 
   if (showSplash) {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
+  if (locked) {
+    const tryUnlock = async () => {
+      const ok = await verifyLock(pinInput);
+      if (ok) {
+        setLocked(false);
+        setPinInput('');
+        setPinError('');
+      } else {
+        setPinError('Wrong PIN. Try again.');
+      }
+    };
+    return (
+      <div className="lock-screen">
+        <div className="lock-card">
+          <span className="brand__mark" aria-hidden="true">RC</span>
+          <h1 className="lock-title">RakshaCall is locked</h1>
+          <p className="lock-sub">Enter your PIN to open profiles, history, and settings.</p>
+          <input
+            type="password"
+            className="input"
+            inputMode="numeric"
+            autoComplete="current-password"
+            placeholder="Enter PIN"
+            value={pinInput}
+            onChange={(e) => { setPinInput(e.target.value); setPinError(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') tryUnlock(); }}
+          />
+          {pinError && <p className="notice notice--danger">{pinError}</p>}
+          <button type="button" className="btn btn--primary btn--lg" onClick={tryUnlock}>
+            Unlock
+          </button>
+          <button
+            type="button"
+            className="btn btn--danger-ghost btn--sm"
+            onClick={() => {
+              const ok = window.confirm('Forgot PIN? This will delete all local RakshaCall data (profiles, history, audio, settings) and remove the lock. Continue?');
+              if (ok) clearAll();
+            }}
+          >
+            Forgot PIN? Reset app
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

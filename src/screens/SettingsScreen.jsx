@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Card, SensitivityNote, Stat, Toggle } from '../components/ui.jsx';
 import { getAudioStorageBytes } from '../lib/audioStore.js';
+import { hasLock, setLock, clearLock, verifyLock } from '../lib/lock.js';
 import { estimateStorageBytes, exportAll, downloadJson } from '../lib/storage.js';
 
 const LANGUAGES = [
@@ -30,6 +31,11 @@ export default function SettingsScreen({
   const fileRef = useRef(null);
   const [importError, setImportError] = useState('');
   const [audioBytes, setAudioBytes] = useState(0);
+  const [lockEnabled, setLockEnabled] = useState(() => hasLock());
+  const [pin, setPin] = useState('');
+  const [pin2, setPin2] = useState('');
+  const [currentPin, setCurrentPin] = useState('');
+  const [pinMsg, setPinMsg] = useState('');
   const storageBytes = estimateStorageBytes();
 
   useEffect(() => {
@@ -151,6 +157,66 @@ export default function SettingsScreen({
           </label>
         </div>
         <p className="note">Saved only on this device. Used for one-tap SMS alert from Live Check and History.</p>
+      </Card>
+
+      <Card title="App lock (PIN)" subtitle="Protect profiles, history, and saved audio on this device.">
+        <p className="note">{lockEnabled ? 'App lock is ON. You will need the PIN when opening the app.' : 'App lock is OFF.'}</p>
+        {lockEnabled && (
+          <label className="field">
+            <span className="field__label">Current PIN (required to change/remove)</span>
+            <input type="password" className="input" inputMode="numeric" value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} placeholder="Current PIN" />
+          </label>
+        )}
+        <div className="form-grid">
+          <label className="field">
+            <span className="field__label">{lockEnabled ? 'New PIN' : 'Set PIN'}</span>
+            <input type="password" className="input" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="4+ digits" />
+          </label>
+          <label className="field">
+            <span className="field__label">Confirm PIN</span>
+            <input type="password" className="input" inputMode="numeric" value={pin2} onChange={(e) => setPin2(e.target.value)} placeholder="Re-enter PIN" />
+          </label>
+        </div>
+        <div className="row row--wrap">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={async () => {
+              setPinMsg('');
+              if (lockEnabled) {
+                const ok = await verifyLock(currentPin);
+                if (!ok) { setPinMsg('Current PIN is incorrect.'); return; }
+              }
+              if (!pin || pin.length < 4) { setPinMsg('PIN must be at least 4 digits/characters.'); return; }
+              if (pin !== pin2) { setPinMsg('PINs do not match.'); return; }
+              await setLock(pin);
+              setLockEnabled(true);
+              setPin(''); setPin2(''); setCurrentPin('');
+              setPinMsg('App lock PIN saved.');
+              notify?.('App lock enabled.');
+            }}
+          >
+            {lockEnabled ? 'Change PIN' : 'Enable lock'}
+          </button>
+          {lockEnabled && (
+            <button
+              type="button"
+              className="btn btn--danger-ghost"
+              onClick={async () => {
+                const ok = await verifyLock(currentPin);
+                if (!ok) { setPinMsg('Current PIN is incorrect.'); return; }
+                clearLock();
+                setLockEnabled(false);
+                setPin(''); setPin2(''); setCurrentPin('');
+                setPinMsg('App lock removed.');
+                notify?.('App lock removed.');
+              }}
+            >
+              Remove lock
+            </button>
+          )}
+        </div>
+        {pinMsg && <p className="note">{pinMsg}</p>}
       </Card>
 
       <Card
