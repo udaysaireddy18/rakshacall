@@ -18,6 +18,8 @@ const FILTERS = [
   ['high', 'Scam/Spam likely'],
   ['unclear', 'Unclear'],
   ['safe', 'Looks safe'],
+  ['needs_review', 'Needs review'],
+  ['scam', 'Confirmed scam'],
 ];
 
 function matchesFilter(call, filter) {
@@ -26,6 +28,8 @@ function matchesFilter(call, filter) {
   if (filter === 'high') return risk >= 65;
   if (filter === 'unclear') return risk >= 35 && risk < 65;
   if (filter === 'safe') return risk < 35;
+  if (filter === 'needs_review') return (call?.userStatus || 'needs_review') === 'needs_review';
+  if (filter === 'scam') return call?.userStatus === 'scam';
   return true;
 }
 
@@ -137,6 +141,7 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
   );
   const highRisk = calls.filter((c) => (c?.risk || 0) >= 65).length;
   const unsavedCount = calls.filter((c) => c?.fromUnsavedNumber).length;
+  const needsReview = calls.filter((c) => (c?.userStatus || 'needs_review') === 'needs_review').length;
   const lastCheck = sorted[0];
 
   const filtered = useMemo(() => {
@@ -246,8 +251,8 @@ ul{margin:6px 0 0 18px}
           <span className="quick-stat__label">Scam likely</span>
         </div>
         <div className="quick-stat quick-stat--static">
-          <span className="quick-stat__value">{unsavedCount}</span>
-          <span className="quick-stat__label">Unsaved</span>
+          <span className={`quick-stat__value ${needsReview ? '' : ''}`.trim()}>{needsReview}</span>
+          <span className="quick-stat__label">Needs review</span>
         </div>
       </div>
 
@@ -367,6 +372,8 @@ ul{margin:6px 0 0 18px}
                   <div><dt>From unsaved number</dt><dd>{selected.fromUnsavedNumber ? 'Yes' : 'No'}</dd></div>
                   <div><dt>Duration</dt><dd>{selected.durationSec ? `${selected.durationSec}s` : 'Not recorded'}</dd></div>
                   <div><dt>Checked at</dt><dd>{formatDateTime(selected.at)}</dd></div>
+                  <div><dt>Review status</dt><dd>{statusLabel(selected.userStatus || 'needs_review')}</dd></div>
+                  {selected.note ? <div><dt>Note</dt><dd>{selected.note}</dd></div> : null}
                 </dl>
               </Card>
 
