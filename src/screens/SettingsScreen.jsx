@@ -133,6 +133,15 @@ export default function SettingsScreen({
         />
       </Card>
 
+      <Card title="Elder mode" subtitle="Make the app easier to read and use.">
+        <Toggle
+          checked={Boolean(settings.elderMode)}
+          onChange={(value) => onChange({ elderMode: value })}
+          label="Elder mode (larger text & buttons)"
+          hint="Increases text size, button size, and contrast for easier use."
+        />
+      </Card>
+
       <Card title="Guardian contact" subtitle="Optional trusted person to alert when a call looks suspicious.">
         <div className="form-grid">
           <label className="field">

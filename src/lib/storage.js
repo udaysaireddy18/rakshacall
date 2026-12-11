@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = {
   historyRetentionDays: 0, // 0 = keep forever
   guardianName: '',
   guardianPhone: '',
+  elderMode: false,
 };
 
 export const newId = (prefix = 'id') =>

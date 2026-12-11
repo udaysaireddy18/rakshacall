@@ -2213,6 +2213,39 @@ input::placeholder, textarea::placeholder { color: #6f769b; }
 .lock-title { margin: 4px 0 0; font-size: 24px; color: var(--ink); }
 .lock-sub { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
 
+/* elder mode */
+.app--elder { font-size: 18px; }
+.app--elder .page-title { font-size: 32px; }
+.app--elder .page-sub,
+.app--elder .hero__body,
+.app--elder .card__subtitle,
+.app--elder .note,
+.app--elder .prose,
+.app--elder .muted-sm,
+.app--elder .call-list__meta,
+.app--elder .call-list__headline { font-size: 16px; line-height: 1.7; }
+.app--elder .btn { min-height: 50px; font-size: 16px; padding: 12px 18px; }
+.app--elder .btn--lg { min-height: 56px; font-size: 18px; }
+.app--elder .btn--sm { min-height: 44px; font-size: 15px; }
+.app--elder .input,
+.app--elder .select,
+.app--elder .textarea,
+.app--elder input[type='text'],
+.app--elder input[type='tel'],
+.app--elder input[type='password'],
+.app--elder select,
+.app--elder textarea { font-size: 17px; min-height: 50px; }
+.app--elder .nav__link { font-size: 12px; min-height: 62px; }
+.app--elder .nav__link svg { width: 24px; height: 24px; }
+.app--elder .badge { font-size: 13px; padding: 6px 10px; }
+.app--elder .quick-stat__label { font-size: 13px; }
+.app--elder .quick-stat__value { font-size: 28px; }
+.app--elder .checkline,
+.app--elder .radio__label,
+.app--elder .toggle__label { font-size: 16px; }
+.app--elder .radio__hint,
+.app--elder .toggle__hint { font-size: 14px; }
+
 .stack-sm { display: flex; flex-direction: column; gap: 14px; }
 .muted { color: var(--ink-3); }
 

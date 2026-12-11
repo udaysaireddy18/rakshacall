@@ -284,7 +284,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${settings.elderMode ? 'app--elder' : ''}`.trim()}>
       <header className="topbar">
         <a
           className="brand"
