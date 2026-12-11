@@ -2455,3 +2455,16 @@ input::placeholder, textarea::placeholder { color: #6f769b; }
     transition-duration: 0.001ms !important;
   }
 }
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-actions-grid .btn {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .quick-actions-grid { grid-template-columns: 1fr; }
+}

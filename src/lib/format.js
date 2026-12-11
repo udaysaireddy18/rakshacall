@@ -38,10 +38,21 @@ export function initials(name = '') {
 
 export const percent = (value, digits = 0) => `${(Number(value || 0) * 100).toFixed(digits)}%`;
 
-export const telHref = (phone) => `tel:${String(phone || '').replace(/[^\d+]/g, '')}`;
+export const cleanPhone = (phone) => String(phone || '').replace(/[^\d+]/g, '');
+
+export const telHref = (phone) => `tel:${cleanPhone(phone)}`;
 
 export const smsHref = (phone, body) =>
-  `sms:${String(phone || '').replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(body || '')}`;
+  `sms:${cleanPhone(phone)}?&body=${encodeURIComponent(body || '')}`;
+
+export function safeExternalUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : '#';
+  } catch {
+    return '#';
+  }
+}
 
 export function riskTone(score) {
   if (score >= 65) return 'danger';

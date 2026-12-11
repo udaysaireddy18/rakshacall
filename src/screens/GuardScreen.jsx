@@ -1,10 +1,54 @@
 import { Badge, Card, EmptyState } from '../components/ui.jsx';
-import { formatDateTime, relativeTime, riskLabel, riskTone, verdictText } from '../lib/format.js';
+import { relativeTime, riskLabel, riskTone, verdictText, cleanPhone, safeExternalUrl } from '../lib/format.js';
 
-export default function GuardScreen({ profiles, calls, onNavigate }) {
+function IconPhone() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12.81 19.8 19.8 0 0 1 1.11 4.14 2 2 0 0 1 3.09 2h3a2 2 0 0 1 2 1.72c.13 1 .37 1.98.72 2.92a2 2 0 0 1-.45 2.11L7.09 10a16 16 0 0 0 6.91 6.91l1.27-1.27a2 2 0 0 1 2.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0 1 22 16.92z"/></svg>;
+}
+function IconMessage() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>;
+}
+function IconCopy() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>;
+}
+
+const SAFETY_STEPS = [
+  'Hang up the suspicious call.',
+  'Call back on the saved family number.',
+  'Ask the family safe word.',
+  'Do not share OTP, PIN, or bank details.',
+  'If money was asked, report to 1930 / cybercrime.gov.in.',
+].join('\n');
+
+export default function GuardScreen({ profiles, calls, onNavigate, settings }) {
   const recent = [...calls].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3);
   const highRisk = calls.filter((c) => c.risk >= 65).length;
   const setupDone = profiles.length > 0;
+  const guardianPhone = cleanPhone(settings?.guardianPhone || '');
+  const guardianName = (settings?.guardianName || '').trim();
+  const hasGuardian = Boolean(guardianPhone);
+
+  const alertGuardian = () => {
+    if (!guardianPhone) {
+      onNavigate('settings');
+      return;
+    }
+    const msg = [
+      'RakshaCall alert: I got a suspicious call and may need help.',
+      guardianName ? `Guardian: ${guardianName}` : '',
+      'Please call me back. Do not trust unknown callers asking for money/OTP.',
+    ].filter(Boolean).join(' ');
+    const sep = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '&' : '?';
+    window.location.href = `sms:${guardianPhone}${sep}body=${encodeURIComponent(msg)}`;
+  };
+
+  const copySafetySteps = async () => {
+    try {
+      await navigator.clipboard?.writeText(SAFETY_STEPS);
+      window.alert('Safety steps copied.');
+    } catch {
+      window.prompt('Copy safety steps:', SAFETY_STEPS);
+    }
+  };
 
   return (
     <div className="stack stack--clean">
@@ -98,9 +142,23 @@ export default function GuardScreen({ profiles, calls, onNavigate }) {
         )}
       </Card>
 
-      <Card title="Safety tip" tone="muted">
-        <p className="prose" style={{ margin: 0 }}>
-          <strong>If someone asks for money or OTP:</strong> hang up, call back on the saved number, and ask the family safe word.
+      <Card title="Quick safety actions" subtitle="Use these if a call feels suspicious.">
+        <div className="quick-actions-grid">
+          <a className="btn btn--danger" href="tel:1930">
+            <IconPhone /> Call 1930
+          </a>
+          <a className="btn btn--ghost" href={safeExternalUrl('https://cybercrime.gov.in/')} target="_blank" rel="noreferrer">
+            Cybercrime portal
+          </a>
+          <button type="button" className="btn btn--ghost" onClick={alertGuardian}>
+            <IconMessage /> {hasGuardian ? `SMS guardian${guardianName ? ` (${guardianName})` : ''}` : 'Set guardian alert'}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={copySafetySteps}>
+            <IconCopy /> Copy safety steps
+          </button>
+        </div>
+        <p className="muted-sm" style={{ margin: '10px 0 0' }}>
+          {hasGuardian ? `Guardian alert will SMS ${guardianPhone}.` : 'Add a guardian in Settings for one-tap SMS alert.'}
         </p>
       </Card>
     </div>
