@@ -286,6 +286,20 @@ export default function SettingsScreen({
           label="Auto-lock when app goes to background"
           hint="Locks when you switch apps/minimize. Works when PIN lock is enabled."
         />
+        <label className="field" style={{ maxWidth: 320 }}>
+          <span className="field__label">Auto-lock after inactivity</span>
+          <select
+            className="select"
+            value={String(settings.autoLockTimeoutMin ?? 0)}
+            onChange={(e) => onChange({ autoLockTimeoutMin: Number(e.target.value) })}
+          >
+            <option value="0">Off</option>
+            <option value="1">1 minute</option>
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+          <span className="field__hint">Locks the app if you leave it open but inactive (PIN must be enabled).</span>
+        </label>
         {lockEnabled && (
           <label className="field">
             <span className="field__label">Current PIN (required to change/remove)</span>

@@ -154,16 +154,16 @@ export default function App() {
 
   useEffect(() => {
     const lockNow = () => {
-      if (settings.autoLockOnBackground !== false && hasLock()) {
+      if (hasLock()) {
         setLocked(true);
         setPinInput('');
         setPinError('');
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') lockNow();
+      if (document.visibilityState === 'hidden' && settings.autoLockOnBackground !== false) lockNow();
     };
-    const onPageHide = () => lockNow();
+    const onPageHide = () => { if (settings.autoLockOnBackground !== false) lockNow(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
@@ -171,6 +171,30 @@ export default function App() {
       window.removeEventListener('pagehide', onPageHide);
     };
   }, [settings.autoLockOnBackground]);
+
+  useEffect(() => {
+    const timeoutMin = Number(settings.autoLockTimeoutMin || 0);
+    if (!hasLock() || !timeoutMin) return;
+    let timer = null;
+    const schedule = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (hasLock()) {
+          setLocked(true);
+          setPinInput('');
+          setPinError('');
+        }
+      }, timeoutMin * 60 * 1000);
+    };
+    const onActivity = () => { if (!locked) schedule(); };
+    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'focus'];
+    events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }));
+    schedule();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, onActivity));
+    };
+  }, [settings.autoLockTimeoutMin, locked]);
 
   const notify = useCallback((text) => {
     const id = newId('toast');

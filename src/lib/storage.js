@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   trustedNumbers: [],
   scamNumbers: [],
   autoLockOnBackground: true,
+  autoLockTimeoutMin: 0, // 0 = off (no inactivity timer)
 };
 
 export const newId = (prefix = 'id') =>
@@ -97,6 +98,10 @@ export const loadSettings = () => {
   const historyRetentionDays = allowedDays.includes(Number(merged.historyRetentionDays))
     ? Number(merged.historyRetentionDays)
     : 0;
+  const allowedTimeouts = [0, 1, 5, 15];
+  const autoLockTimeoutMin = allowedTimeouts.includes(Number(merged.autoLockTimeoutMin))
+    ? Number(merged.autoLockTimeoutMin)
+    : 0;
   return {
     ...merged,
     autoSaveMode: mode,
@@ -106,6 +111,7 @@ export const loadSettings = () => {
     trustedNumbers: normalizePhoneList(merged.trustedNumbers, 'tn'),
     scamNumbers: normalizePhoneList(merged.scamNumbers, 'sn'),
     autoLockOnBackground: merged.autoLockOnBackground !== false,
+    autoLockTimeoutMin,
   };
 };
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });
