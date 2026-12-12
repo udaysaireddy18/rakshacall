@@ -22,9 +22,14 @@ const FILTERS = [
   ['safe', 'Looks safe'],
   ['needs_review', 'Needs review'],
   ['scam', 'Confirmed scam'],
+  ['reported_number', 'Reported number'],
 ];
 
-function matchesFilter(call, filter) {
+function normalizePhone(s) {
+  return String(s || '').replace(/[^\d+]/g, '').trim();
+}
+
+function matchesFilter(call, filter, scamSet) {
   const risk = Number(call?.risk || 0);
   if (filter === 'unsaved') return Boolean(call?.fromUnsavedNumber);
   if (filter === 'high') return risk >= 65;
@@ -32,6 +37,10 @@ function matchesFilter(call, filter) {
   if (filter === 'safe') return risk < 35;
   if (filter === 'needs_review') return (call?.userStatus || 'needs_review') === 'needs_review';
   if (filter === 'scam') return call?.userStatus === 'scam';
+  if (filter === 'reported_number') {
+    const p = normalizePhone(call?.callerNumber);
+    return Boolean(p) && scamSet.has(p);
+  }
   return true;
 }
 
@@ -147,13 +156,15 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
   const needsReview = calls.filter((c) => (c?.userStatus || 'needs_review') === 'needs_review').length;
   const lastCheck = sorted[0];
 
+  const scamSet = useMemo(() => new Set((settings?.scamNumbers || []).map((n) => normalizePhone(n.phone)).filter(Boolean)), [settings?.scamNumbers]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sorted.filter((call) => {
-      if (!matchesFilter(call, filter)) return false;
+      if (!matchesFilter(call, filter, scamSet)) return false;
       if (!q) return true;
       const hay = [
         call.claimedName,
+        call.callerNumber,
         call.headline,
         verdictText(call.verdict, call.claimedName || 'this person'),
         riskLabel(call.risk),
@@ -164,7 +175,7 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [sorted, filter, query]);
+  }, [sorted, filter, query, scamSet]);
 
   const copyReport = async (call) => {
     const text = buildReport(call);
@@ -321,6 +332,7 @@ ul{margin:6px 0 0 18px}
                     <span className="call-list__name">
                       {call.claimedName || 'Unknown caller'}
                       {call.fromUnsavedNumber ? <span className="muted-sm"> · Unsaved number</span> : null}
+                      {call.callerNumber && scamSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> ? Reported number</span> : null}
                     </span>
                     <span className="call-list__meta">
                       {formatDateTime(call.at)} · {verdictText(call.verdict, call.claimedName || 'this person')}
