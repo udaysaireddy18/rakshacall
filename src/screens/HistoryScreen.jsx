@@ -10,7 +10,9 @@ import {
   telHref,
   smsHref,
   verdictText,
+  cleanPhone,
 } from '../lib/format.js';
+import { newId } from '../lib/storage.js';
 
 const FILTERS = [
   ['all', 'All'],
@@ -84,7 +86,7 @@ function statusTone(value) {
   return 'neutral';
 }
 
-export default function HistoryScreen({ calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, notify }) {
+export default function HistoryScreen({ calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, onChangeSettings, notify }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
@@ -372,6 +374,7 @@ ul{margin:6px 0 0 18px}
                   <div><dt>Voice similarity</dt><dd>{typeof selected.similarity === 'number' ? percent(selected.similarity) : 'Not available'}</dd></div>
                   <div><dt>Claimed person</dt><dd>{selected.claimedName || 'Unknown caller'}</dd></div>
                   <div><dt>Caller number</dt><dd>{selected.callerNumber || 'Not provided'}</dd></div>
+                  {selected.callerNumber && !((settings.trustedNumbers || []).some((t) => cleanPhone(t.phone) === cleanPhone(selected.callerNumber))) && (<div><dt>Trusted list</dt><dd><button type="button" className="btn btn--ghost btn--sm" onClick={() => { const next = [...(settings.trustedNumbers || []), { id: newId('tn'), label: selected.claimedName || 'Trusted caller', phone: cleanPhone(selected.callerNumber) }]; onChangeSettings?.({ trustedNumbers: next }); notify?.('Number added to trusted list.'); }}>Add caller to trusted list</button></dd></div>)}
                   <div><dt>From unsaved number</dt><dd>{selected.fromUnsavedNumber ? 'Yes' : 'No'}</dd></div>
                   <div><dt>Duration</dt><dd>{selected.durationSec ? `${selected.durationSec}s` : 'Not recorded'}</dd></div>
                   <div><dt>Checked at</dt><dd>{formatDateTime(selected.at)}</dd></div>

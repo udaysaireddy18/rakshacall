@@ -13,13 +13,12 @@ import { startLiveCapture, createSpeechRecognizer, speechSupported, playAlarm, v
 import { saveCallAudio } from '../lib/audioStore.js';
 import { newId } from '../lib/storage.js';
 import { riskLabel, riskTone, telHref, smsHref, verdictText, cleanPhone } from '../lib/format.js';
-
 const EMPTY_STATE = {
   live: null,
   status: 'idle', // idle | starting | listening | no-speech | error
 };
 
-export default function LiveCallScreen({ profiles, settings, onSaveCall, notify, onNavigate }) {
+export default function LiveCallScreen({ profiles, settings, onSaveCall, onChangeSettings, notify, onNavigate }) {
   const guardianPhone = settings.guardianPhone?.trim();
   const guardianName = settings.guardianName?.trim() || 'Guardian';
   const trustedNumbers = Array.isArray(settings.trustedNumbers) ? settings.trustedNumbers : [];
@@ -306,11 +305,28 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
           if (!normalized) return null;
           const match = trustedNumbers.find((t) => cleanPhone(t.phone) === normalized);
           return (
-            <p className={`note ${match ? 'note--ok' : 'note--warn'}`}>
-              {match
-                ? `This number matches a trusted contact${match.label ? `: ${match.label}` : ''}.`
-                : 'This number is not in your trusted list. Be extra careful if they ask for money or OTP.'}
-            </p>
+            <div className="stack-sm">
+              <p className={`note ${match ? 'note--ok' : 'note--warn'}`}>
+                {match
+                  ? `This number matches a trusted contact${match.label ? `: ${match.label}` : ''}.`
+                  : 'This number is not in your trusted list. Be extra careful if they ask for money or OTP.'}
+              </p>
+              {!match && (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => {
+                      const next = [...(settings.trustedNumbers || []), { id: newId('tn'), label: claimedProfile?.name || 'Trusted caller', phone: normalized }];
+                      onChangeSettings?.({ trustedNumbers: next });
+                      notify?.('Number added to trusted list.');
+                    }}
+                  >
+                    Add this number to trusted list
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })()}
 

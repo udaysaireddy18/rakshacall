@@ -358,6 +358,7 @@ export default function App() {
               profiles={profiles}
               settings={settings}
               onSaveCall={saveCall}
+              onChangeSettings={changeSettings}
               notify={notify}
               onNavigate={navigate}
             />
@@ -381,6 +382,7 @@ export default function App() {
               onNavigate={navigate}
               onUpdateCall={updateCall}
               onDeleteCall={deleteCall}
+              onChangeSettings={changeSettings}
               notify={notify}
             />
           )}
