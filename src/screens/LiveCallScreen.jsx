@@ -322,6 +322,16 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
                 </p>
               )}
               <div className="row row--wrap" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={async () => {
+                    try { await navigator.clipboard?.writeText(normalized); notify?.('Caller number copied.'); }
+                    catch { window.prompt('Copy caller number:', normalized); }
+                  }}
+                >
+                  Copy number
+                </button>
                 {!trustedMatch && !scamMatch && (
                   <button
                     type="button"
