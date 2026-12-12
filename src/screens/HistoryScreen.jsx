@@ -22,6 +22,7 @@ const FILTERS = [
   ['safe', 'Looks safe'],
   ['needs_review', 'Needs review'],
   ['scam', 'Confirmed scam'],
+  ['trusted_number', 'Trusted number'],
   ['reported_number', 'Reported number'],
 ];
 
@@ -29,7 +30,7 @@ function normalizePhone(s) {
   return String(s || '').replace(/[^\d+]/g, '').trim();
 }
 
-function matchesFilter(call, filter, scamSet) {
+function matchesFilter(call, filter, scamSet, trustedSet) {
   const risk = Number(call?.risk || 0);
   if (filter === 'unsaved') return Boolean(call?.fromUnsavedNumber);
   if (filter === 'high') return risk >= 65;
@@ -40,6 +41,10 @@ function matchesFilter(call, filter, scamSet) {
   if (filter === 'reported_number') {
     const p = normalizePhone(call?.callerNumber);
     return Boolean(p) && scamSet.has(p);
+  }
+  if (filter === 'trusted_number') {
+    const p = normalizePhone(call?.callerNumber);
+    return Boolean(p) && trustedSet.has(p) && !scamSet.has(p);
   }
   return true;
 }
@@ -157,10 +162,11 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
   const lastCheck = sorted[0];
 
   const scamSet = useMemo(() => new Set((settings?.scamNumbers || []).map((n) => normalizePhone(n.phone)).filter(Boolean)), [settings?.scamNumbers]);
+  const trustedSet = useMemo(() => new Set((settings?.trustedNumbers || []).map((n) => normalizePhone(n.phone)).filter(Boolean)), [settings?.trustedNumbers]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sorted.filter((call) => {
-      if (!matchesFilter(call, filter, scamSet)) return false;
+      if (!matchesFilter(call, filter, scamSet, trustedSet)) return false;
       if (!q) return true;
       const hay = [
         call.claimedName,
@@ -175,7 +181,7 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [sorted, filter, query, scamSet]);
+  }, [sorted, filter, query, scamSet, trustedSet]);
 
   const copyReport = async (call) => {
     const text = buildReport(call);
@@ -333,6 +339,7 @@ ul{margin:6px 0 0 18px}
                       {call.claimedName || 'Unknown caller'}
                       {call.fromUnsavedNumber ? <span className="muted-sm"> · Unsaved number</span> : null}
                       {call.callerNumber && scamSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> ? Reported number</span> : null}
+                      {call.callerNumber && !scamSet.has(normalizePhone(call.callerNumber)) && trustedSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> ? Trusted number</span> : null}
                     </span>
                     <span className="call-list__meta">
                       {formatDateTime(call.at)} · {verdictText(call.verdict, call.claimedName || 'this person')}
