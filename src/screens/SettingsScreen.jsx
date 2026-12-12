@@ -280,6 +280,12 @@ export default function SettingsScreen({
 
       <Card title="App lock (PIN)" subtitle="Protect profiles, history, and saved audio on this device.">
         <p className="note">{lockEnabled ? 'App lock is ON. You will need the PIN when opening the app.' : 'App lock is OFF.'}</p>
+        <Toggle
+          checked={settings.autoLockOnBackground !== false}
+          onChange={(value) => onChange({ autoLockOnBackground: value })}
+          label="Auto-lock when app goes to background"
+          hint="Locks when you switch apps/minimize. Works when PIN lock is enabled."
+        />
         {lockEnabled && (
           <label className="field">
             <span className="field__label">Current PIN (required to change/remove)</span>

@@ -152,6 +152,26 @@ export default function App() {
   useEffect(() => { saveCalls(calls); }, [calls]);
   useEffect(() => { saveSettings(settings); }, [settings]);
 
+  useEffect(() => {
+    const lockNow = () => {
+      if (settings.autoLockOnBackground !== false && hasLock()) {
+        setLocked(true);
+        setPinInput('');
+        setPinError('');
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') lockNow();
+    };
+    const onPageHide = () => lockNow();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [settings.autoLockOnBackground]);
+
   const notify = useCallback((text) => {
     const id = newId('toast');
     setToasts((current) => [...current, { id, text }]);

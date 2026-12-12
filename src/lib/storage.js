@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   elderMode: false,
   trustedNumbers: [],
   scamNumbers: [],
+  autoLockOnBackground: true,
 };
 
 export const newId = (prefix = 'id') =>
@@ -104,6 +105,7 @@ export const loadSettings = () => {
     historyRetentionDays,
     trustedNumbers: normalizePhoneList(merged.trustedNumbers, 'tn'),
     scamNumbers: normalizePhoneList(merged.scamNumbers, 'sn'),
+    autoLockOnBackground: merged.autoLockOnBackground !== false,
   };
 };
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });
