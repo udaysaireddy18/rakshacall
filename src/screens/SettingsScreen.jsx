@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge, Card, SensitivityNote, Stat, Toggle } from '../components/ui.jsx';
 import { getAudioStorageBytes } from '../lib/audioStore.js';
 import { hasLock, setLock, clearLock, verifyLock } from '../lib/lock.js';
-import { estimateStorageBytes, exportAll, downloadJson } from '../lib/storage.js';
+import { estimateStorageBytes, exportAll, downloadJson, newId } from '../lib/storage.js';
 
 const LANGUAGES = [
   ['en-IN', 'English (India)'],
@@ -166,6 +166,61 @@ export default function SettingsScreen({
           </label>
         </div>
         <p className="note">Saved only on this device. Used for one-tap SMS alert from Live Check and History.</p>
+      </Card>
+
+      <Card title="Trusted numbers" subtitle="Known safe numbers (family/bank/office). Helps flag unsaved or mismatched caller numbers.">
+        <div className="stack-sm">
+          {(settings.trustedNumbers || []).length === 0 && (
+            <p className="muted-sm">No trusted numbers yet. Add numbers you trust so the app can mark unknown callers clearly.</p>
+          )}
+          {(settings.trustedNumbers || []).map((tn) => (
+            <div key={tn.id} className="row row--wrap" style={{ alignItems: 'end' }}>
+              <label className="field" style={{ flex: '1 1 180px' }}>
+                <span className="field__label">Label</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={tn.label || ''}
+                  onChange={(e) => {
+                    const next = (settings.trustedNumbers || []).map((x) => x.id === tn.id ? { ...x, label: e.target.value } : x);
+                    onChange({ trustedNumbers: next });
+                  }}
+                  placeholder="e.g. Mom / Bank / Office"
+                />
+              </label>
+              <label className="field" style={{ flex: '1 1 180px' }}>
+                <span className="field__label">Phone number</span>
+                <input
+                  type="tel"
+                  className="input"
+                  value={tn.phone || ''}
+                  onChange={(e) => {
+                    const next = (settings.trustedNumbers || []).map((x) => x.id === tn.id ? { ...x, phone: e.target.value } : x);
+                    onChange({ trustedNumbers: next });
+                  }}
+                  placeholder="+91..."
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn--danger-ghost"
+                onClick={() => onChange({ trustedNumbers: (settings.trustedNumbers || []).filter((x) => x.id !== tn.id) })}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <div>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => onChange({ trustedNumbers: [...(settings.trustedNumbers || []), { id: newId('tn'), label: '', phone: '' }] })}
+            >
+              + Add trusted number
+            </button>
+          </div>
+        </div>
+        <p className="note">Saved only on this device. Use this for numbers you trust; scammers often call from unknown/new numbers.</p>
       </Card>
 
       <Card title="App lock (PIN)" subtitle="Protect profiles, history, and saved audio on this device.">

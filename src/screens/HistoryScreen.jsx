@@ -39,6 +39,7 @@ function buildReport(call) {
     'RakshaCall suspicious call report',
     `Time: ${formatDateTime(call?.at) || 'Unknown'}`,
     `Claimed caller: ${name}`,
+    `Caller number: ${call?.callerNumber || 'Not provided'}`,
     `Number status: ${call?.fromUnsavedNumber ? 'Unsaved/new number' : 'Not marked as unsaved'}`,
     `Result: ${riskLabel(call?.risk || 0)} (${Math.round(call?.risk || 0)}/100)`,
     `Voice check: ${verdictText(call?.verdict, name)}`,
@@ -209,6 +210,7 @@ ul{margin:6px 0 0 18px}
 <div class="card"><dl class="grid">
 <dt>Time</dt><dd>${escapeHtml(formatDateTime(call?.at) || 'Unknown')}</dd>
 <dt>Claimed caller</dt><dd>${escapeHtml(name)}</dd>
+<dt>Caller number</dt><dd>${escapeHtml(call?.callerNumber || 'Not provided')}</dd>
 <dt>Number status</dt><dd>${call?.fromUnsavedNumber ? 'Unsaved/new number' : 'Not marked as unsaved'}</dd>
 <dt>Voice check</dt><dd>${escapeHtml(verdictText(call?.verdict, name))}</dd>
 <dt>Review status</dt><dd>${escapeHtml(statusLabel(call?.userStatus || 'needs_review'))}</dd>
@@ -369,6 +371,7 @@ ul{margin:6px 0 0 18px}
                   <div><dt>Voice verdict</dt><dd>{verdictText(selected.verdict, selected.claimedName || 'this person')}</dd></div>
                   <div><dt>Voice similarity</dt><dd>{typeof selected.similarity === 'number' ? percent(selected.similarity) : 'Not available'}</dd></div>
                   <div><dt>Claimed person</dt><dd>{selected.claimedName || 'Unknown caller'}</dd></div>
+                  <div><dt>Caller number</dt><dd>{selected.callerNumber || 'Not provided'}</dd></div>
                   <div><dt>From unsaved number</dt><dd>{selected.fromUnsavedNumber ? 'Yes' : 'No'}</dd></div>
                   <div><dt>Duration</dt><dd>{selected.durationSec ? `${selected.durationSec}s` : 'Not recorded'}</dd></div>
                   <div><dt>Checked at</dt><dd>{formatDateTime(selected.at)}</dd></div>

@@ -12,7 +12,7 @@ import { fuseRisk } from '../lib/risk.js';
 import { startLiveCapture, createSpeechRecognizer, speechSupported, playAlarm, vibrate } from '../lib/audio.js';
 import { saveCallAudio } from '../lib/audioStore.js';
 import { newId } from '../lib/storage.js';
-import { riskLabel, riskTone, telHref, smsHref, verdictText } from '../lib/format.js';
+import { riskLabel, riskTone, telHref, smsHref, verdictText, cleanPhone } from '../lib/format.js';
 
 const EMPTY_STATE = {
   live: null,
@@ -22,12 +22,14 @@ const EMPTY_STATE = {
 export default function LiveCallScreen({ profiles, settings, onSaveCall, notify, onNavigate }) {
   const guardianPhone = settings.guardianPhone?.trim();
   const guardianName = settings.guardianName?.trim() || 'Guardian';
+  const trustedNumbers = Array.isArray(settings.trustedNumbers) ? settings.trustedNumbers : [];
   const [claimedId, setClaimedId] = useState(profiles[0]?.id || '');
   const [live, setLive] = useState(null);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [transcript, setTranscript] = useState('');
   const [newNumber, setNewNumber] = useState(false);
+  const [callerNumber, setCallerNumber] = useState('');
   const [useSpeech, setUseSpeech] = useState(false);
   const [speechActive, setSpeechActive] = useState(false);
   const [analyser, setAnalyser] = useState(null);
@@ -222,6 +224,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
           advice: snapshot.advice,
           durationSec: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
           fromUnsavedNumber: newNumberRef.current,
+          callerNumber: cleanPhone(callerNumber) || '',
           hasAudio: Boolean(audioSamples && audioSamples.length),
         });
 
@@ -282,11 +285,34 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, notify,
               </option>
             ))}
           </select>
+          <label className="field" style={{ minWidth: 220, flex: '1 1 220px' }}>
+            <span className="field__label">Caller number (optional)</span>
+            <input
+              type="tel"
+              className="input"
+              value={callerNumber}
+              onChange={(event) => setCallerNumber(event.target.value)}
+              placeholder="+91..."
+              disabled={running}
+            />
+          </label>
           <label className="checkline">
             <input type="checkbox" checked={newNumber} onChange={(event) => setNewNumber(event.target.checked)} />
             Call is from a number I have not saved
           </label>
         </div>
+        {(() => {
+          const normalized = cleanPhone(callerNumber);
+          if (!normalized) return null;
+          const match = trustedNumbers.find((t) => cleanPhone(t.phone) === normalized);
+          return (
+            <p className={`note ${match ? 'note--ok' : 'note--warn'}`}>
+              {match
+                ? `This number matches a trusted contact${match.label ? `: ${match.label}` : ''}.`
+                : 'This number is not in your trusted list. Be extra careful if they ask for money or OTP.'}
+            </p>
+          );
+        })()}
 
         {!claimedProfile && profiles.length > 0 && (
           <p className="note note--warn">

@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   guardianName: '',
   guardianPhone: '',
   elderMode: false,
+  trustedNumbers: [],
 };
 
 export const newId = (prefix = 'id') =>
@@ -61,6 +62,27 @@ export const loadCalls = () => {
 };
 export const saveCalls = (calls) => write(KEYS.calls, calls.slice(0, 120));
 
+function normalizeTrustedNumbers(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const label = String(item?.label || '').trim().slice(0, 40);
+    const phone = String(item?.phone || '').replace(/[^\d+]/g, '').trim().slice(0, 20);
+    if (!phone) continue;
+    const key = phone.replace(/[^\d]/g, '') || phone;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id: typeof item?.id === 'string' && item.id ? item.id : `tn_${key}`,
+      label,
+      phone,
+    });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 export const loadSettings = () => {
   const merged = { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
   let mode = merged.autoSaveMode;
@@ -79,6 +101,7 @@ export const loadSettings = () => {
     autoSaveAll: mode === 'all',
     autoSaveUnsaved: mode === 'unsaved',
     historyRetentionDays,
+    trustedNumbers: normalizeTrustedNumbers(merged.trustedNumbers),
   };
 };
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });
