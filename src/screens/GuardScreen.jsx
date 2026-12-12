@@ -1,5 +1,5 @@
 import { Badge, Card, EmptyState } from '../components/ui.jsx';
-import { relativeTime, riskLabel, riskTone, verdictText, cleanPhone, safeExternalUrl } from '../lib/format.js';
+import { relativeTime, riskLabel, riskTone, verdictText, cleanPhone, safeExternalUrl, telHref } from '../lib/format.js';
 
 function IconPhone() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12.81 19.8 19.8 0 0 1 1.11 4.14 2 2 0 0 1 3.09 2h3a2 2 0 0 1 2 1.72c.13 1 .37 1.98.72 2.92a2 2 0 0 1-.45 2.11L7.09 10a16 16 0 0 0 6.91 6.91l1.27-1.27a2 2 0 0 1 2.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0 1 22 16.92z"/></svg>;
@@ -141,6 +141,21 @@ export default function GuardScreen({ profiles, calls, onNavigate, settings }) {
           </ul>
         )}
       </Card>
+
+      {profiles.some((p) => cleanPhone(p.phone)) && (
+        <Card title="Call back family (saved numbers)" subtitle="Call the real person back using a saved number, not the incoming caller ID.">
+          <div className="quick-actions-grid">
+            {profiles.filter((p) => cleanPhone(p.phone)).slice(0, 4).map((p) => (
+              <a key={p.id} className="btn btn--ghost" href={telHref(p.phone)}>
+                <IconPhone /> Call {p.name}
+              </a>
+            ))}
+          </div>
+          {profiles.filter((p) => cleanPhone(p.phone)).length > 4 && (
+            <p className="muted-sm" style={{ margin: '10px 0 0' }}>More family contacts are in the Family tab.</p>
+          )}
+        </Card>
+      )}
 
       <Card title="Quick safety actions" subtitle="Use these if a call feels suspicious.">
         <div className="quick-actions-grid">
