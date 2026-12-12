@@ -374,7 +374,21 @@ ul{margin:6px 0 0 18px}
                   <div><dt>Voice similarity</dt><dd>{typeof selected.similarity === 'number' ? percent(selected.similarity) : 'Not available'}</dd></div>
                   <div><dt>Claimed person</dt><dd>{selected.claimedName || 'Unknown caller'}</dd></div>
                   <div><dt>Caller number</dt><dd>{selected.callerNumber || 'Not provided'}</dd></div>
-                  {selected.callerNumber && !((settings.trustedNumbers || []).some((t) => cleanPhone(t.phone) === cleanPhone(selected.callerNumber))) && (<div><dt>Trusted list</dt><dd><button type="button" className="btn btn--ghost btn--sm" onClick={() => { const next = [...(settings.trustedNumbers || []), { id: newId('tn'), label: selected.claimedName || 'Trusted caller', phone: cleanPhone(selected.callerNumber) }]; onChangeSettings?.({ trustedNumbers: next }); notify?.('Number added to trusted list.'); }}>Add caller to trusted list</button></dd></div>)}
+                  {selected.callerNumber ? (() => {
+                    const normalized = cleanPhone(selected.callerNumber);
+                    const trusted = (settings.trustedNumbers || []).some((t) => cleanPhone(t.phone) === normalized);
+                    const scam = (settings.scamNumbers || []).find((t) => cleanPhone(t.phone) === normalized);
+                    return (
+                      <>
+                        <div><dt>Number check</dt><dd>{scam ? `Reported scam${scam.label ? ` (${scam.label})` : ''}` : trusted ? 'In trusted list' : 'Not in trusted/scam list'}</dd></div>
+                        <div><dt>Number actions</dt><dd style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {!trusted && !scam && <button type="button" className="btn btn--ghost btn--sm" onClick={() => { onChangeSettings?.({ trustedNumbers: [...(settings.trustedNumbers || []), { id: newId('tn'), label: selected.claimedName || 'Trusted caller', phone: normalized }], scamNumbers: (settings.scamNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized) }); notify?.('Number added to trusted list.'); }}>Add to trusted</button>}
+                          {!scam ? <button type="button" className="btn btn--danger-ghost btn--sm" onClick={() => { onChangeSettings?.({ scamNumbers: [...(settings.scamNumbers || []), { id: newId('sn'), label: selected.claimedName || 'Reported scam', phone: normalized }], trustedNumbers: (settings.trustedNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized) }); notify?.('Number added to scam list.'); }}>Mark as scam number</button>
+                          : <button type="button" className="btn btn--ghost btn--sm" onClick={() => { onChangeSettings?.({ scamNumbers: (settings.scamNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized) }); notify?.('Removed from scam list.'); }}>Remove scam mark</button>}
+                        </dd></div>
+                      </>
+                    );
+                  })() : null}
                   <div><dt>From unsaved number</dt><dd>{selected.fromUnsavedNumber ? 'Yes' : 'No'}</dd></div>
                   <div><dt>Duration</dt><dd>{selected.durationSec ? `${selected.durationSec}s` : 'Not recorded'}</dd></div>
                   <div><dt>Checked at</dt><dd>{formatDateTime(selected.at)}</dd></div>

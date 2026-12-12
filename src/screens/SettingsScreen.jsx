@@ -223,6 +223,61 @@ export default function SettingsScreen({
         <p className="note">Saved only on this device. Use this for numbers you trust; scammers often call from unknown/new numbers.</p>
       </Card>
 
+      <Card title="Scam numbers (reported)" subtitle="Numbers you marked as scam/spam. RakshaCall will warn you if they appear again.">
+        <div className="stack-sm">
+          {(settings.scamNumbers || []).length === 0 && (
+            <p className="muted-sm">No scam numbers saved yet. Add numbers you confirmed as scam to get warnings next time.</p>
+          )}
+          {(settings.scamNumbers || []).map((sn) => (
+            <div key={sn.id} className="row row--wrap" style={{ alignItems: 'end' }}>
+              <label className="field" style={{ flex: '1 1 180px' }}>
+                <span className="field__label">Label</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={sn.label || ''}
+                  onChange={(e) => {
+                    const next = (settings.scamNumbers || []).map((x) => x.id === sn.id ? { ...x, label: e.target.value } : x);
+                    onChange({ scamNumbers: next });
+                  }}
+                  placeholder="e.g. Fake bank / OTP scam"
+                />
+              </label>
+              <label className="field" style={{ flex: '1 1 180px' }}>
+                <span className="field__label">Phone number</span>
+                <input
+                  type="tel"
+                  className="input"
+                  value={sn.phone || ''}
+                  onChange={(e) => {
+                    const next = (settings.scamNumbers || []).map((x) => x.id === sn.id ? { ...x, phone: e.target.value } : x);
+                    onChange({ scamNumbers: next });
+                  }}
+                  placeholder="+91..."
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn--danger-ghost"
+                onClick={() => onChange({ scamNumbers: (settings.scamNumbers || []).filter((x) => x.id !== sn.id) })}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <div>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => onChange({ scamNumbers: [...(settings.scamNumbers || []), { id: newId('sn'), label: '', phone: '' }] })}
+            >
+              + Add scam number
+            </button>
+          </div>
+        </div>
+        <p className="note">Saved only on this device. This is your personal warning list (not a public blocklist).</p>
+      </Card>
+
       <Card title="App lock (PIN)" subtitle="Protect profiles, history, and saved audio on this device.">
         <p className="note">{lockEnabled ? 'App lock is ON. You will need the PIN when opening the app.' : 'App lock is OFF.'}</p>
         {lockEnabled && (

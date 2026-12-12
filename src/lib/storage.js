@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   guardianPhone: '',
   elderMode: false,
   trustedNumbers: [],
+  scamNumbers: [],
 };
 
 export const newId = (prefix = 'id') =>
@@ -62,7 +63,7 @@ export const loadCalls = () => {
 };
 export const saveCalls = (calls) => write(KEYS.calls, calls.slice(0, 120));
 
-function normalizeTrustedNumbers(list) {
+function normalizePhoneList(list, idPrefix = 'tn') {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
   const out = [];
@@ -74,11 +75,11 @@ function normalizeTrustedNumbers(list) {
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({
-      id: typeof item?.id === 'string' && item.id ? item.id : `tn_${key}`,
+      id: typeof item?.id === 'string' && item.id ? item.id : `${idPrefix}_${key}`,
       label,
       phone,
     });
-    if (out.length >= 20) break;
+    if (out.length >= 30) break;
   }
   return out;
 }
@@ -101,7 +102,8 @@ export const loadSettings = () => {
     autoSaveAll: mode === 'all',
     autoSaveUnsaved: mode === 'unsaved',
     historyRetentionDays,
-    trustedNumbers: normalizeTrustedNumbers(merged.trustedNumbers),
+    trustedNumbers: normalizePhoneList(merged.trustedNumbers, 'tn'),
+    scamNumbers: normalizePhoneList(merged.scamNumbers, 'sn'),
   };
 };
 export const saveSettings = (settings) => write(KEYS.settings, { ...DEFAULT_SETTINGS, ...settings });

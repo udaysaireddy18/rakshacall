@@ -22,6 +22,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
   const guardianPhone = settings.guardianPhone?.trim();
   const guardianName = settings.guardianName?.trim() || 'Guardian';
   const trustedNumbers = Array.isArray(settings.trustedNumbers) ? settings.trustedNumbers : [];
+  const scamNumbers = Array.isArray(settings.scamNumbers) ? settings.scamNumbers : [];
   const [claimedId, setClaimedId] = useState(profiles[0]?.id || '');
   const [live, setLive] = useState(null);
   const [status, setStatus] = useState('idle');
@@ -303,29 +304,66 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
         {(() => {
           const normalized = cleanPhone(callerNumber);
           if (!normalized) return null;
-          const match = trustedNumbers.find((t) => cleanPhone(t.phone) === normalized);
+          const trustedMatch = trustedNumbers.find((t) => cleanPhone(t.phone) === normalized);
+          const scamMatch = scamNumbers.find((t) => cleanPhone(t.phone) === normalized);
           return (
             <div className="stack-sm">
-              <p className={`note ${match ? 'note--ok' : 'note--warn'}`}>
-                {match
-                  ? `This number matches a trusted contact${match.label ? `: ${match.label}` : ''}.`
-                  : 'This number is not in your trusted list. Be extra careful if they ask for money or OTP.'}
-              </p>
-              {!match && (
-                <div>
+              {scamMatch ? (
+                <p className="note note--danger">
+                  Warning: this number is in your reported scam list{scamMatch.label ? ` (${scamMatch.label})` : ''}. Do not share OTP, money, or personal details.
+                </p>
+              ) : trustedMatch ? (
+                <p className="note note--ok">
+                  This number matches a trusted contact{trustedMatch.label ? `: ${trustedMatch.label}` : ''}.
+                </p>
+              ) : (
+                <p className="note note--warn">
+                  This number is not in your trusted list. Be extra careful if they ask for money or OTP.
+                </p>
+              )}
+              <div className="row row--wrap" style={{ gap: 8 }}>
+                {!trustedMatch && !scamMatch && (
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm"
                     onClick={() => {
-                      const next = [...(settings.trustedNumbers || []), { id: newId('tn'), label: claimedProfile?.name || 'Trusted caller', phone: normalized }];
-                      onChangeSettings?.({ trustedNumbers: next });
+                      const nextTrusted = [...(settings.trustedNumbers || []), { id: newId('tn'), label: claimedProfile?.name || 'Trusted caller', phone: normalized }];
+                      const nextScam = (settings.scamNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized);
+                      onChangeSettings?.({ trustedNumbers: nextTrusted, scamNumbers: nextScam });
                       notify?.('Number added to trusted list.');
                     }}
                   >
-                    Add this number to trusted list
+                    Add to trusted list
                   </button>
-                </div>
-              )}
+                )}
+                {!scamMatch && (
+                  <button
+                    type="button"
+                    className="btn btn--danger-ghost btn--sm"
+                    onClick={() => {
+                      const nextScam = [...(settings.scamNumbers || []), { id: newId('sn'), label: claimedProfile?.name || 'Reported scam', phone: normalized }];
+                      const nextTrusted = (settings.trustedNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized);
+                      onChangeSettings?.({ scamNumbers: nextScam, trustedNumbers: nextTrusted });
+                      notify?.('Number added to scam list.');
+                    }}
+                  >
+                    Mark as scam number
+                  </button>
+                )}
+                {scamMatch && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => {
+                      const next = (settings.scamNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized);
+                      onChangeSettings?.({ scamNumbers: next });
+                      notify?.('Number removed from scam list.');
+                    }}
+                  >
+                    Remove from scam list
+                  </button>
+                )}
+              </div>
             </div>
           );
         })()}
