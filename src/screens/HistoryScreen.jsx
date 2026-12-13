@@ -30,6 +30,11 @@ function normalizePhone(s) {
   return String(s || '').replace(/[^\d+]/g, '').trim();
 }
 
+function csvCell(value) {
+  const text = String(value ?? '');
+  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
 function matchesFilter(call, filter, scamSet, trustedSet) {
   const risk = Number(call?.risk || 0);
   if (filter === 'unsaved') return Boolean(call?.fromUnsavedNumber);
@@ -213,6 +218,61 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
     await copyReport(call);
   };
 
+  const exportCsv = () => {
+    if (filtered.length === 0) return;
+    const rows = filtered.map((call) => {
+      const num = normalizePhone(call.callerNumber);
+      const numberStatus = !num
+        ? 'Not provided'
+        : scamSet.has(num)
+          ? 'Reported scam'
+          : trustedSet.has(num)
+            ? 'Trusted'
+            : 'Unknown';
+      return [
+        formatDateTime(call.at),
+        call.claimedName || 'Unknown caller',
+        call.callerNumber || '',
+        numberStatus,
+        Math.round(Number(call.risk) || 0),
+        riskLabel(call.risk),
+        verdictText(call.verdict, call.claimedName || 'this person'),
+        statusLabel(call.userStatus || 'needs_review'),
+        call.fromUnsavedNumber ? 'Yes' : 'No',
+        call.durationSec || '',
+        call.headline || '',
+        Array.isArray(call.reasons) ? call.reasons.join('; ') : '',
+        call.note || '',
+      ];
+    });
+    const header = [
+      'Date/time',
+      'Claimed caller',
+      'Caller number',
+      'Number status',
+      'Risk score',
+      'Risk level',
+      'Voice check',
+      'Review status',
+      'Unsaved number',
+      'Duration (s)',
+      'Headline',
+      'Reasons',
+      'Note',
+    ];
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rakshacall-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    notify?.(`Exported ${rows.length} check${rows.length === 1 ? '' : 's'} to CSV.`);
+  };
+
   const downloadEvidence = (call) => {
     const name = call?.claimedName || 'Unknown caller';
     const reasons = Array.isArray(call?.reasons) ? call.reasons : [];
@@ -293,18 +353,23 @@ ul{margin:6px 0 0 18px}
             placeholder="Search name, number, result, or reason"
             aria-label="Search saved checks"
           />
-          <div className="history-sort">
-            <label className="muted-sm" htmlFor="historySort">Sort by</label>
-            <select
-              id="historySort"
-              className="select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="risk">Highest risk</option>
-            </select>
+          <div className="history-tools">
+            <div className="history-sort">
+              <label className="muted-sm" htmlFor="historySort">Sort by</label>
+              <select
+                id="historySort"
+                className="select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="risk">Highest risk</option>
+              </select>
+            </div>
+            <button type="button" className="btn btn--sm" onClick={exportCsv} disabled={filtered.length === 0}>
+              Export CSV
+            </button>
           </div>
           <div className="chip-row" role="tablist" aria-label="History filters">
             {FILTERS.map(([value, label]) => (

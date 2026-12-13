@@ -2113,6 +2113,17 @@ input::placeholder, textarea::placeholder { color: #6f769b; }
   gap: 10px;
 }
 
+.history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-tools .btn {
+  margin-left: auto;
+}
+
 .history-sort .select {
   max-width: 220px;
 }
