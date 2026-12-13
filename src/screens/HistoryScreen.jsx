@@ -227,6 +227,17 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
     await copyReport(call);
   };
 
+  const setShownStatus = (status) => {
+    if (filtered.length === 0) return;
+    const label = statusLabel(status);
+    const ok = window.confirm(
+      `Mark ${filtered.length} shown check${filtered.length === 1 ? '' : 's'} as "${label}"? You can change each one later.`
+    );
+    if (!ok) return;
+    filtered.forEach((call) => onUpdateCall?.(call.id, { userStatus: status }));
+    notify?.(`Marked ${filtered.length} check${filtered.length === 1 ? '' : 's'} as ${label}.`);
+  };
+
   const exportCsv = () => {
     if (filtered.length === 0) return;
     const rows = filtered.map((call) => {
@@ -393,6 +404,17 @@ ul{margin:6px 0 0 18px}
               </button>
             ))}
           </div>
+          {filter === 'needs_review' && filtered.length > 0 ? (
+            <div className="bulk-review">
+              <span className="muted-sm">{filtered.length} shown to review</span>
+              <button type="button" className="btn btn--sm" onClick={() => setShownStatus('legit')}>
+                Mark shown legit
+              </button>
+              <button type="button" className="btn btn--sm btn--danger-ghost" onClick={() => setShownStatus('unsure')}>
+                Mark shown not sure
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {sorted.length === 0 ? (
