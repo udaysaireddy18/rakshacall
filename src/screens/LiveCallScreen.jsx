@@ -252,6 +252,22 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
 
   const bandTone = live ? (live.band.id === 'high' ? 'danger' : live.band.id === 'caution' ? 'warn' : 'ok') : 'neutral';
 
+  const buildLiveAlert = (forGuardian = false) => {
+    const num = cleanPhone(callerNumber);
+    let status = '';
+    if (num) {
+      if (scamNumbers.some((t) => cleanPhone(t.phone) === num)) status = 'reported scam number';
+      else if (trustedNumbers.some((t) => cleanPhone(t.phone) === num)) status = 'trusted number';
+      else status = 'unknown number';
+    }
+    const numberLine = num ? ' Caller number: ' + num + ' (' + status + ').' : '';
+    const claimLine = claimedProfile?.name ? ' Caller claimed to be ' + claimedProfile.name + '.' : '';
+    const when = new Date().toLocaleString();
+    const opening = 'RakshaCall alert: ' + (live?.headline || 'Suspicious call') + '. Risk ' + (live?.score ?? '?') + ' /100.';
+    const ask = forGuardian ? ' Please check on me.' : '';
+    return opening + claimLine + numberLine + ' Checked: ' + when + '.' + ask + ' Do not share OTP/money. Call back on a saved number.';
+  };
+
   return (
     <div className="stack">
       <div className="page-head">
@@ -524,7 +540,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
                     type="button"
                     className="btn btn--sm btn--ghost"
                     onClick={async () => {
-                      const text = `RakshaCall alert: ${live?.headline || 'Suspicious call'}. Risk ${live?.score ?? '?'} /100. ${claimedProfile?.name ? `Caller claimed to be ${claimedProfile.name}. ` : ''}Do not share OTP/money. Call back on a saved number.`;
+                      const text = buildLiveAlert(false);
                       try {
                         if (navigator.share) {
                           await navigator.share({ title: 'RakshaCall alert', text });
@@ -540,7 +556,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
                     Share alert
                   </button>
                   {guardianPhone && (
-                    <a className="btn btn--sm btn--ghost" href={smsHref(guardianPhone, `RakshaCall alert: ${live?.headline || 'Suspicious call'}. Risk ${live?.score ?? '?'} /100. ${claimedProfile?.name ? `Caller claimed to be ${claimedProfile.name}. ` : ''}Please check on me. Do not share OTP/money.`)}>
+                    <a className="btn btn--sm btn--ghost" href={smsHref(guardianPhone, buildLiveAlert(true))}>
                       SMS {guardianName}
                     </a>
                   )}
