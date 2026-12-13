@@ -172,6 +172,15 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
   const needsReview = calls.filter((c) => (c?.userStatus || 'needs_review') === 'needs_review').length;
   const lastCheck = sorted[0];
 
+  const numberCounts = useMemo(() => {
+    const counts = new Map();
+    for (const call of calls || []) {
+      const num = normalizePhone(call.callerNumber);
+      if (!num) continue;
+      counts.set(num, (counts.get(num) || 0) + 1);
+    }
+    return counts;
+  }, [calls]);
   const scamSet = useMemo(() => new Set((settings?.scamNumbers || []).map((n) => normalizePhone(n.phone)).filter(Boolean)), [settings?.scamNumbers]);
   const trustedSet = useMemo(() => new Set((settings?.trustedNumbers || []).map((n) => normalizePhone(n.phone)).filter(Boolean)), [settings?.trustedNumbers]);
   const filtered = useMemo(() => {
@@ -424,6 +433,9 @@ ul{margin:6px 0 0 18px}
                       {call.fromUnsavedNumber ? <span className="muted-sm"> · Unsaved number</span> : null}
                       {call.callerNumber && scamSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> · Reported number</span> : null}
                       {call.callerNumber && !scamSet.has(normalizePhone(call.callerNumber)) && trustedSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> · Trusted number</span> : null}
+                      {call.callerNumber && (numberCounts.get(normalizePhone(call.callerNumber)) || 0) > 1 ? (
+                        <span className="muted-sm"> · Repeat ×{numberCounts.get(normalizePhone(call.callerNumber))}</span>
+                      ) : null}
                     </span>
                     <span className="call-list__meta">
                       {formatDateTime(call.at)} · {verdictText(call.verdict, call.claimedName || 'this person')}
@@ -484,6 +496,9 @@ ul{margin:6px 0 0 18px}
                     return (
                       <>
                         <div><dt>Number check</dt><dd>{scam ? `Reported scam${scam.label ? ` (${scam.label})` : ''}` : trusted ? 'In trusted list' : 'Not in trusted/scam list'}</dd></div>
+                        {(numberCounts.get(normalized) || 0) > 1 ? (
+                          <div><dt>Repeat caller</dt><dd>Appears in {numberCounts.get(normalized)} saved checks</dd></div>
+                        ) : null}
                         <div><dt>Number actions</dt><dd style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                           <button type="button" className="btn btn--ghost btn--sm" onClick={async () => { try { await navigator.clipboard?.writeText(normalized); notify?.('Caller number copied.'); } catch { window.prompt('Copy caller number:', normalized); } }}>Copy number</button>
                           {!trusted && !scam && <button type="button" className="btn btn--ghost btn--sm" onClick={() => { onChangeSettings?.({ trustedNumbers: [...(settings.trustedNumbers || []), { id: newId('tn'), label: selected.claimedName || 'Trusted caller', phone: normalized }], scamNumbers: (settings.scamNumbers || []).filter((x) => cleanPhone(x.phone) !== normalized) }); notify?.('Number added to trusted list.'); }}>Add to trusted</button>}
