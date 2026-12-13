@@ -102,6 +102,7 @@ function statusTone(value) {
 
 export default function HistoryScreen({ calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, onChangeSettings, notify }) {
   const [filter, setFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const [audioUrl, setAudioUrl] = useState('');
@@ -152,10 +153,15 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
     };
   }, [selected]);
 
-  const sorted = useMemo(
-    () => [...(calls || [])].sort((a, b) => new Date(b.at) - new Date(a.at)),
-    [calls]
-  );
+  const sorted = useMemo(() => {
+    const list = [...(calls || [])];
+    list.sort((a, b) => {
+      if (sortBy === 'oldest') return new Date(a.at) - new Date(b.at);
+      if (sortBy === 'risk') return (Number(b.risk) || 0) - (Number(a.risk) || 0);
+      return new Date(b.at) - new Date(a.at);
+    });
+    return list;
+  }, [calls, sortBy]);
   const highRisk = calls.filter((c) => (c?.risk || 0) >= 65).length;
   const unsavedCount = calls.filter((c) => c?.fromUnsavedNumber).length;
   const needsReview = calls.filter((c) => (c?.userStatus || 'needs_review') === 'needs_review').length;
@@ -284,9 +290,22 @@ ul{margin:6px 0 0 18px}
             className="input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, result, or reason"
+            placeholder="Search name, number, result, or reason"
             aria-label="Search saved checks"
           />
+          <div className="history-sort">
+            <label className="muted-sm" htmlFor="historySort">Sort by</label>
+            <select
+              id="historySort"
+              className="select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="risk">Highest risk</option>
+            </select>
+          </div>
           <div className="chip-row" role="tablist" aria-label="History filters">
             {FILTERS.map(([value, label]) => (
               <button
@@ -338,8 +357,8 @@ ul{margin:6px 0 0 18px}
                     <span className="call-list__name">
                       {call.claimedName || 'Unknown caller'}
                       {call.fromUnsavedNumber ? <span className="muted-sm"> · Unsaved number</span> : null}
-                      {call.callerNumber && scamSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> ? Reported number</span> : null}
-                      {call.callerNumber && !scamSet.has(normalizePhone(call.callerNumber)) && trustedSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> ? Trusted number</span> : null}
+                      {call.callerNumber && scamSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> · Reported number</span> : null}
+                      {call.callerNumber && !scamSet.has(normalizePhone(call.callerNumber)) && trustedSet.has(normalizePhone(call.callerNumber)) ? <span className="muted-sm"> · Trusted number</span> : null}
                     </span>
                     <span className="call-list__meta">
                       {formatDateTime(call.at)} · {verdictText(call.verdict, call.claimedName || 'this person')}
