@@ -496,8 +496,8 @@ export default function SettingsScreen({
       <Card title="App updates" subtitle="Get the latest version of RakshaCall directly.">
         <div className="row row--between row--wrap">
           <div>
-            <p className="prose"><strong>Current version:</strong> v1.0.1</p>
-            <p className="fineprint">Tap below to download and install the latest APK. Data stays on your device.</p>
+            <p className="prose"><strong>Current version:</strong> v1.0.0</p>
+            <p className="fineprint">Download the latest Android APK from the official RakshaCall GitHub releases. Your data stays on this device.</p>
           </div>
         </div>
         <div className="row row--wrap">
@@ -505,15 +505,23 @@ export default function SettingsScreen({
             type="button"
             className="btn btn--primary"
             onClick={() => {
-              // Replace with your actual update link
-              window.open('https://github.com/yourusername/rakshacall/releases/latest/download/app-debug.apk', '_blank');
+              window.open('https://github.com/udaysaireddy18/rakshacall/releases/latest', '_blank', 'noopener,noreferrer');
             }}
           >
-            Download latest APK
+            Open releases page
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              window.open('https://github.com/udaysaireddy18/rakshacall', '_blank', 'noopener,noreferrer');
+            }}
+          >
+            View on GitHub
           </button>
         </div>
         <p className="note">
-          On Android, installing over the existing app will update it without losing your profiles, history, or settings.
+          On Android, installing over the existing app usually keeps your local data, but export a backup before updating.
         </p>
       </Card>
 
