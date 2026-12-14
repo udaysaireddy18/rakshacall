@@ -24,6 +24,7 @@ const FILTERS = [
   ['scam', 'Confirmed scam'],
   ['trusted_number', 'Trusted number'],
   ['reported_number', 'Reported number'],
+  ['repeat_number', 'Repeat number'],
 ];
 
 function normalizePhone(s) {
@@ -35,7 +36,7 @@ function csvCell(value) {
   return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
 
-function matchesFilter(call, filter, scamSet, trustedSet) {
+function matchesFilter(call, filter, scamSet, trustedSet, numberCounts) {
   const risk = Number(call?.risk || 0);
   if (filter === 'unsaved') return Boolean(call?.fromUnsavedNumber);
   if (filter === 'high') return risk >= 65;
@@ -50,6 +51,10 @@ function matchesFilter(call, filter, scamSet, trustedSet) {
   if (filter === 'trusted_number') {
     const p = normalizePhone(call?.callerNumber);
     return Boolean(p) && trustedSet.has(p) && !scamSet.has(p);
+  }
+  if (filter === 'repeat_number') {
+    const p = normalizePhone(call?.callerNumber);
+    return Boolean(p) && (numberCounts?.get(p) || 0) > 1;
   }
   return true;
 }
@@ -186,7 +191,7 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sorted.filter((call) => {
-      if (!matchesFilter(call, filter, scamSet, trustedSet)) return false;
+      if (!matchesFilter(call, filter, scamSet, trustedSet, numberCounts)) return false;
       if (!q) return true;
       const hay = [
         call.claimedName,
@@ -201,7 +206,7 @@ export default function HistoryScreen({ calls, profiles, settings, onNavigate, o
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [sorted, filter, query, scamSet, trustedSet]);
+  }, [sorted, filter, query, scamSet, trustedSet, numberCounts]);
 
   const copyReport = async (call) => {
     const text = buildReport(call);
