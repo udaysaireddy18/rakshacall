@@ -7,7 +7,8 @@ import SettingsScreen from './screens/SettingsScreen.jsx';
 import InstallScreen from './screens/InstallScreen.jsx';
 import HistoryScreen from './screens/HistoryScreen.jsx';
 import AutoSaveScreen from './screens/AutoSaveScreen.jsx';
-import SplashScreen from './components/SplashScreen.jsx';
+import GuideScreen from './screens/GuideScreen.jsx';
+import { House, Phone, History, Users, Settings, Download, ShieldCheck, BookOpen } from 'lucide-react';
 import { useInstalled } from './lib/install.js';
 import { clearAllAudio, deleteCallAudio } from './lib/audioStore.js';
 import { hasLock, verifyLock, clearLock } from './lib/lock.js';
@@ -24,7 +25,7 @@ import {
   saveSettings,
 } from './lib/storage.js';
 
-const ROUTES = ['guard', 'call', 'family', 'autosave', 'history', 'lab', 'settings', 'install'];
+const ROUTES = ['guard', 'guide', 'history/high', 'call', 'family', 'autosave', 'history', 'lab', 'settings', 'install'];
 
 function readRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
@@ -50,81 +51,12 @@ function useRoute() {
   return [route, navigate];
 }
 
-/* ------------------------------------------------------------------ */
-/* icons                                                               */
-/* ------------------------------------------------------------------ */
-
-const iconProps = {
-  width: 18,
-  height: 18,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-};
-
-const ShieldIcon = () => (
-  <svg {...iconProps}>
-    <path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" />
-    <path d="M9 12l2 2 4-4" />
-  </svg>
-);
-const PhoneIcon = () => (
-  <svg {...iconProps}>
-    <path d="M5 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L15 13l5 2v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 3 5.2A2 2 0 0 1 5 3z" />
-  </svg>
-);
-const UsersIcon = () => (
-  <svg {...iconProps}>
-    <circle cx="9" cy="8" r="3.5" />
-    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
-    <path d="M16 5.5a3.5 3.5 0 0 1 0 6.6" />
-    <path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
-  </svg>
-);
-const FlaskIcon = () => (
-  <svg {...iconProps}>
-    <path d="M9 3h6" />
-    <path d="M10 3v6.2L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.2V3" />
-    <path d="M7.5 14h9" />
-  </svg>
-);
-const DownloadIcon = () => (
-  <svg {...iconProps}>
-    <path d="M12 3v11" />
-    <path d="M7.5 10.5L12 15l4.5-4.5" />
-    <path d="M4 18.5v1A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-1" />
-  </svg>
-);
-const GearIcon = () => (
-  <svg {...iconProps}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-  </svg>
-);
-const ClockIcon = () => (
-  <svg {...iconProps}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </svg>
-);
-const SaveIcon = () => (
-  <svg {...iconProps}>
-    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-    <polyline points="17 21 17 13 7 13 7 21" />
-    <polyline points="7 3 7 8 15 8" />
-  </svg>
-);
-
 const NAV = [
-  { id: 'guard', label: 'Home', Icon: ShieldIcon },
-  { id: 'call', label: 'Live Check', Icon: PhoneIcon },
-  { id: 'history', label: 'History', Icon: ClockIcon },
-  { id: 'family', label: 'Family', Icon: UsersIcon },
-  { id: 'settings', label: 'Settings', Icon: GearIcon },
+  { id: 'guard', label: 'Home', Icon: House },
+  { id: 'call', label: 'Live Check', Icon: Phone },
+  { id: 'history', label: 'History', Icon: History },
+  { id: 'family', label: 'Family', Icon: Users },
+  { id: 'settings', label: 'Settings', Icon: Settings },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -132,7 +64,6 @@ const NAV = [
 /* ------------------------------------------------------------------ */
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
   const [route, navigate] = useRoute();
   const installed = useInstalled();
   const [profiles, setProfiles] = useState(loadProfiles);
@@ -146,7 +77,7 @@ export default function App() {
   const [locked, setLocked] = useState(() => hasLock());
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
-  const navItems = NAV;
+  const activeRoute = route.split('/')[0];
 
   useEffect(() => { saveProfiles(profiles); }, [profiles]);
   useEffect(() => { saveCalls(calls); }, [calls]);
@@ -277,9 +208,6 @@ export default function App() {
   const secure = window.isSecureContext;
   const microphoneOk = Boolean(navigator.mediaDevices?.getUserMedia);
 
-  if (showSplash) {
-    return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  }
 
   if (locked) {
     const tryUnlock = async () => {
@@ -295,7 +223,7 @@ export default function App() {
     return (
       <div className="lock-screen">
         <div className="lock-card">
-          <span className="brand__mark" aria-hidden="true">RC</span>
+          <ShieldCheck className="brand-shield" aria-hidden="true" />
           <h1 className="lock-title">RakshaCall is locked</h1>
           <p className="lock-sub">Enter your PIN to open profiles, history, and settings.</p>
           <input
@@ -338,26 +266,23 @@ export default function App() {
             navigate('guard');
           }}
         >
-          <span className="brand__mark" aria-hidden="true">
-            RC
-          </span>
+          <ShieldCheck className="brand-shield" aria-hidden="true" />
           <span className="brand__text">
             <span className="brand__name">RakshaCall</span>
-            <span className="brand__tag">Family voice guard</span>
           </span>
         </a>
 
         <nav className="nav" aria-label="Main navigation">
-          {navItems.map(({ id, label, Icon }) => (
+          {NAV.map(({ id, label, Icon }) => (
             <a
               key={id}
               href={`#/${id}`}
-              className={`nav__link ${route === id ? 'nav__link--active' : ''} ${id === 'install' ? 'nav__link--apk' : ''}`.trim()}
+              className={`nav__link ${activeRoute === id ? 'nav__link--active' : ''} ${id === 'install' ? 'nav__link--apk' : ''}`.trim()}
               onClick={(event) => {
                 event.preventDefault();
                 navigate(id);
               }}
-              aria-current={route === id ? 'page' : undefined}
+              aria-current={activeRoute === id ? 'page' : undefined}
             >
               <Icon />
               <span>{label}</span>
@@ -366,6 +291,10 @@ export default function App() {
         </nav>
 
         <div className="topbar__actions">
+          <a className="guide-link" href="#/guide" aria-label="User guide" aria-current={route === 'guide' ? 'page' : undefined}
+            onClick={e => { e.preventDefault(); navigate('guide'); }}>
+            <BookOpen size={18}/> <span>User guide</span>
+          </a>
           {!installed && (
             <a
               className="topbar__apk"
@@ -377,7 +306,7 @@ export default function App() {
               aria-label="Open the Android install page"
               title="Get the Android APK"
             >
-              <DownloadIcon />
+              <Download />
               <span>Get app</span>
             </a>
           )}
@@ -394,8 +323,9 @@ export default function App() {
         )}
 
         <main className="main container">
+          {route === 'guide' && <GuideScreen onNavigate={navigate} />}
           {route === 'guard' && (
-            <GuardScreen profiles={profiles} calls={calls} settings={settings} onNavigate={navigate} />
+            <GuardScreen notify={notify} profiles={profiles} calls={calls} settings={settings} onNavigate={navigate} />
           )}
           {route === 'call' && (
             <LiveCallScreen
@@ -418,8 +348,8 @@ export default function App() {
             />
           )}
           {route === 'autosave' && <AutoSaveScreen settings={settings} onChange={changeSettings} onNavigate={navigate} />}
-          {route === 'history' && (
-            <HistoryScreen
+          {activeRoute === 'history' && (
+            <HistoryScreen key={route} initialFilter={route === 'history/high' ? 'high' : 'all'}
               calls={calls}
               profiles={profiles}
               settings={settings}
@@ -449,8 +379,8 @@ export default function App() {
         </main>
 
         <footer className="footer container">
-          <span>RakshaCall · local-first prototype · voice analysis stays on this device · v2</span>
-          <span className="footer__sep">·</span>
+          <span>RakshaCall · Voice analysis stays on this device</span>
+          <a href="./RakshaCall-Guide.pdf" target="_blank" rel="noopener">User guide (PDF)</a>
           <span>Report fraud: cybercrime.gov.in / 1930 (India)</span>
         </footer>
       </div>

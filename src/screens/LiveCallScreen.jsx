@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Card, LevelMeter, ScoreBar, Modal, Stat, Waveform } from '../components/ui.jsx';
+import { Badge, Card, ScoreBar, Modal } from '../components/ui.jsx';
 import { analyseSamples } from '../lib/dsp.js';
 import {
   applySensitivity,
@@ -12,18 +12,17 @@ import { fuseRisk } from '../lib/risk.js';
 import { startLiveCapture, createSpeechRecognizer, speechSupported, playAlarm, vibrate } from '../lib/audio.js';
 import { saveCallAudio } from '../lib/audioStore.js';
 import { newId } from '../lib/storage.js';
-import { riskLabel, riskTone, telHref, smsHref, verdictText, cleanPhone } from '../lib/format.js';
-const EMPTY_STATE = {
-  live: null,
-  status: 'idle', // idle | starting | listening | no-speech | error
-};
+import { riskLabel, telHref, smsHref, verdictText, cleanPhone } from '../lib/format.js';
+import { BookOpen, UserRound, UserPlus, MessagesSquare, FileText, ShieldCheck, Phone } from 'lucide-react';
+import CallMonitor from '../components/CallMonitor.jsx';
+import './live.css';
 
 export default function LiveCallScreen({ profiles, settings, onSaveCall, onChangeSettings, notify, onNavigate }) {
   const guardianPhone = settings.guardianPhone?.trim();
   const guardianName = settings.guardianName?.trim() || 'Guardian';
   const trustedNumbers = Array.isArray(settings.trustedNumbers) ? settings.trustedNumbers : [];
   const scamNumbers = Array.isArray(settings.scamNumbers) ? settings.scamNumbers : [];
-  const [claimedId, setClaimedId] = useState(profiles[0]?.id || '');
+  const [claimedId, setClaimedId] = useState('');
   const [live, setLive] = useState(null);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -54,25 +53,10 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
   useEffect(() => { newNumberRef.current = newNumber; }, [newNumber]);
   useEffect(() => { transcriptRef.current = transcript; }, [transcript]);
 
-  useEffect(() => {
-    try {
-      const intent = sessionStorage.getItem('rakshacall.callIntent');
-      if (intent === 'unsaved') {
-        setNewNumber(true);
-        sessionStorage.removeItem('rakshacall.callIntent');
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  useEffect(() => {
-    if (profiles.length && !profiles.some((p) => p.id === claimedId)) {
-      setClaimedId(profiles[0].id);
-    }
-  }, [profiles, claimedId]);
-
+  const requestId = useRef(0);
+  const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
   const teardown = useCallback(() => {
+    requestId.current += 1;
     clearInterval(intervalRef.current);
     clearInterval(tickRef.current);
     intervalRef.current = null;
@@ -149,13 +133,21 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
     setLive(null);
     liveRef.current = null;
     lastBandRef.current = 'low';
+    const request = ++requestId.current;
     setStatus('starting');
-    setTranscript('');
-    transcriptRef.current = '';
+    if (live || transcript === EXAMPLE_SCRIPTS[0].text) {
+      setTranscript('');
+      transcriptRef.current = '';
+    }
     setElapsed(0);
 
     try {
       const capture = await startLiveCapture({ onLevel: setLevel });
+      // Permission can arrive after Stop, navigation, or a newer request.
+      if (request !== requestId.current) {
+        capture.stop();
+        return;
+      }
       captureRef.current = capture;
       setAnalyser(capture.analyser);
       startedAtRef.current = Date.now();
@@ -180,6 +172,8 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
         recognizer?.start();
       }
     } catch (err) {
+      if (request !== requestId.current) return;
+      teardown();
       setStatus('error');
       setError(
         err?.name === 'NotAllowedError'
@@ -194,10 +188,8 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
     const capture = captureRef.current;
     teardown();
     setStatus('idle');
-    setElapsed(0);
 
     if (snapshot) {
-      const mode = settings.autoSaveMode || (settings.autoSaveAll ? 'all' : settings.autoSaveUnsaved ? 'unsaved' : 'off');
       const shouldSave = mode === 'all' || (mode === 'unsaved' && newNumberRef.current);
       if (shouldSave) {
         const callId = newId('call');
@@ -269,28 +261,27 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
   };
 
   return (
-    <div className="stack">
-      <div className="page-head">
+    <div className="stack live-page">
+      <header className="live-heading">
         <div>
-          <h1 className="page-title">Live call check</h1>
-          <p className="page-sub">
-            Put the suspicious call on speaker and press Start. The app listens, compares the voice with the enrolled
-            relative and reads the conversation for scam patterns.
-          </p>
+          <h1>Live call check</h1>
+          <p>Put the call on speaker and let the caller speak for a few seconds.</p>
         </div>
-        {profiles.length === 0 && (
-          <button type="button" className="btn btn--primary" onClick={() => onNavigate('family')}>
-            Enrol a family voice first
-          </button>
-        )}
-      </div>
-
-      <Card title="Who is claiming to call?" subtitle="Pick the person the caller says they are. Without this, only scam-script checks are possible.">
-        <div className="row">
-          <select
+        {!running && <a className="btn" href="./RakshaCall-Guide.pdf" target="_blank" rel="noopener"><BookOpen size={18}/> User guide</a>}
+      </header>
+      <div className="live-grid">
+        <section className="caller-setup">
+          <header>
+            <h2><UserRound/> Caller details</h2>
+            {!running && <button className="text-action" onClick={() => onNavigate('family')}><UserPlus size={17}/> Add voice</button>}
+          </header>
+          <label className="field">
+            <span>Who does the caller claim to be?</span>
+            <select
             className="select"
+            aria-label="Claimed family member"
             value={claimedId}
-            onChange={(event) => setClaimedId(event.target.value)}
+            onChange={(event) => { setClaimedId(event.target.value); setLive(null); setElapsed(0); }}
             disabled={running}
           >
             <option value="">Unknown / I am not sure</option>
@@ -301,22 +292,24 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
               </option>
             ))}
           </select>
-          <label className="field" style={{ minWidth: 220, flex: '1 1 220px' }}>
-            <span className="field__label">Caller number (optional)</span>
+          </label>
+          <label className="field">
+            <span>Caller number <small>(optional)</small></span>
+            <span className="number-input"><Phone size={17}/>
             <input
               type="tel"
               className="input"
               value={callerNumber}
-              onChange={(event) => setCallerNumber(event.target.value)}
-              placeholder="+91..."
+              onChange={(event) => { setCallerNumber(event.target.value); setLive(null); setElapsed(0); }}
+              placeholder="Enter phone number"
               disabled={running}
             />
+            </span>
           </label>
           <label className="checkline">
             <input type="checkbox" checked={newNumber} onChange={(event) => setNewNumber(event.target.checked)} />
-            Call is from a number I have not saved
+            This number isn’t saved in my contacts
           </label>
-        </div>
         {(() => {
           const normalized = cleanPhone(callerNumber);
           if (!normalized) return null;
@@ -394,66 +387,17 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
           );
         })()}
 
-        {!claimedProfile && profiles.length > 0 && (
-          <p className="note note--warn">
-            No voice selected, so the app cannot check whether the caller really is your relative. It will still flag
-            scam scripts.
-          </p>
-        )}
-        {profiles.length === 0 && (
-          <p className="note note--warn">
-            You have no enrolled family voices yet. Scam-script detection still works, but voice matching needs at least
-            one enrolment.
-          </p>
-        )}
-      </Card>
-
-      <Card
-        title="Microphone"
-        subtitle="Audio is analysed in memory and never stored. Live transcription, if enabled, is handled by your browser."
-        actions={
-          <button type="button" className={`btn ${running ? 'btn--danger' : 'btn--primary'} btn--lg`} onClick={running ? stop : start}>
-            {running ? 'Stop check' : 'Start listening'}
-          </button>
-        }
-      >
-        <div className="live-top">
-          <div className="live-top__status">
-            <Badge tone={status === 'listening' ? 'ok' : status === 'no-speech' ? 'warn' : status === 'error' ? 'danger' : 'neutral'} big>
-              {status === 'starting' && 'Starting microphone…'}
-              {status === 'listening' && 'Listening'}
-              {status === 'no-speech' && 'Listening — no clear speech yet'}
-              {status === 'idle' && 'Not listening'}
-              {status === 'error' && 'Microphone error'}
-            </Badge>
-            <div className="live-top__meta">
-              <Stat label="Duration" value={`${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`} />
-              <Stat label="Speech-to-text" value={useSpeech && speechSupported() ? (speechActive ? 'On' : 'Off') : 'Off'} />
-              {live?.identity?.similarity != null && (
-                <Stat label="Voice match" value={`${Math.round(live.identity.similarity * 100)}%`} />
-              )}
-            </div>
-          </div>
-          <LevelMeter level={level} tone={level > 0.03 ? 'ok' : 'warn'} />
-        </div>
-
-        <Waveform analyser={analyser} height={120} color={running ? '#a78bfa' : '#6f769b'} label={running ? 'Live microphone' : 'Idle'} />
-
-        {error && <p className="notice notice--danger">{error}</p>}
-
-        {!speechSupported() && (
-          <p className="note note--warn">
-            This browser cannot transcribe speech live. Type what the caller says in the transcript box below and the
-            script check will still work. (Chrome or Edge support live transcription.)
-          </p>
-        )}
-      </Card>
-
-      {/* main verdict */}
-      {live ? (
+          <p className="voice-hint"><ShieldCheck size={19}/>{claimedProfile
+            ? 'Voice comparison enabled for ' + claimedProfile.name + '.'
+            : 'Select a saved voice to compare. For unknown callers, use the transcript to check for scam phrases.'}</p>
+        </section>
+        <CallMonitor status={status} running={running} elapsed={elapsed} analyser={analyser}
+          level={level} mode={mode} onToggle={running ? stop : start} error={error} finished={Boolean(live)} />
+      </div>
+      {live && (
         <>
           <section className={`verdict verdict--${bandTone} verdict--big`} aria-live="polite">
-            <span className="verdict__eyebrow">Live result</span>
+            <span className="verdict__eyebrow">{running ? 'Live result' : 'Last result'}</span>
             <h2 className="verdict__title">{live.headline}</h2>
             <p className="verdict__body">{live.advice?.[0]}</p>
             <div className="verdict__footer">
@@ -465,7 +409,7 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
             </div>
           </section>
 
-          <div className="grid grid--2">
+          <div className="grid grid--2 live-details">
             <Card title="What the app heard and measured">
               <div className="bars">
                 <ScoreBar
@@ -565,34 +509,22 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
             </Card>
           </div>
         </>
-      ) : (
-        <Card tone="muted">
-          <p className="prose">
-            <strong>No result yet.</strong> Press <em>Start listening</em> while the call is on speaker. After about 3
-            seconds the app shows a live verdict. If the caller has not enrolled a voice, select{' '}
-            <em>Unknown / I am not sure</em> to rely on scam-script detection.
-          </p>
-        </Card>
       )}
 
-      <Card
-        title="Live transcript"
-        subtitle="Used only for scam-pattern detection on this device. Edit or type manually if your browser cannot transcribe."
-        actions={
-          <button type="button" className="btn btn--sm btn--ghost" onClick={loadExample}>
-            Load example scam line
-          </button>
-        }
-      >
-        <textarea
+      <section className="transcript-panel">
+        <header>
+          <h2><MessagesSquare/> Live transcript</h2>
+          <button className="text-action" onClick={loadExample}><FileText size={16}/> Load example</button>
+        </header>
+        <textarea aria-label="Live transcript"
           className="textarea"
-          rows={4}
+          rows={3}
           value={transcript}
           onChange={(event) => {
             setTranscript(event.target.value);
             transcriptRef.current = event.target.value;
           }}
-          placeholder="What is the caller saying? e.g. “Beta, I had an accident, send money urgently, don't tell your mother…”"
+          placeholder="Type what the caller says to check for scam phrases…"
         />
 
         <div className="row row--between">
@@ -601,22 +533,19 @@ export default function LiveCallScreen({ profiles, settings, onSaveCall, onChang
               type="checkbox"
               checked={useSpeech}
               onChange={(event) => setUseSpeech(event.target.checked)}
-              disabled={!speechSupported()}
+              disabled={running || !speechSupported()}
             />
-            Transcribe automatically while listening
+            {speechActive ? 'Transcribing' : speechSupported() ? 'Transcribe automatically while listening' : 'Automatic transcription unavailable'}
           </label>
           <span className="muted-sm">Language: {settings.asrLang}</span>
         </div>
 
-        <p className="note">
-          Voice matching is always on-device. Live transcription is an optional browser feature: Chrome and Edge send
-          that audio to their speech service. Leave it off and type what the caller says for a fully offline check.
-        </p>
+        <p className="speech-help">Automatic transcription may send audio to your browser’s speech service. Leave it off and type for a local check.</p>
 
         {transcript.trim() && (
           <TranscriptFindings transcript={transcript} />
         )}
-      </Card>
+      </section>
 
       <Modal
         open={verifyOpen}

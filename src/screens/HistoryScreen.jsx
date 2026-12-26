@@ -17,7 +17,7 @@ import { newId } from '../lib/storage.js';
 const FILTERS = [
   ['all', 'All'],
   ['unsaved', 'Unsaved'],
-  ['high', 'Scam/Spam likely'],
+  ['high', 'High risk'],
   ['unclear', 'Unclear'],
   ['safe', 'Looks safe'],
   ['needs_review', 'Needs review'],
@@ -110,8 +110,8 @@ function statusTone(value) {
   return 'neutral';
 }
 
-export default function HistoryScreen({ calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, onChangeSettings, notify }) {
-  const [filter, setFilter] = useState('all');
+export default function HistoryScreen({ initialFilter, calls, profiles, settings, onNavigate, onUpdateCall, onDeleteCall, onChangeSettings, notify }) {
+  const [filter, setFilter] = useState(initialFilter);
   const [sortBy, setSortBy] = useState('newest');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);

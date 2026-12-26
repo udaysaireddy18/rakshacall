@@ -1,12 +1,13 @@
 /* RakshaCall service worker - network first, cache fallback. */
 const BASE = new URL('.', self.location.href);
 const asset = (path) => new URL(path, BASE).href;
-const CACHE = 'rakshacall-shell-v5';
+const CACHE = 'rakshacall-shell-v7';
 const CORE = [
   BASE.href,
   asset('index.html'),
   asset('manifest.webmanifest'),
   asset('favicon.svg'),
+  asset('RakshaCall-Guide.pdf'),
   asset('icons/icon-192.png'),
   asset('icons/icon-512.png'),
   asset('icons/icon-maskable-512.png'),

@@ -33,7 +33,7 @@ export default function AutoSaveScreen({ settings, onChange, onNavigate }) {
 
       <Card
         title="Save checks automatically"
-        subtitle="Saved checks include verdict, risk score, reasons, and whether the number was unsaved."
+        subtitle="Saved checks include the result, caller details and up to 30 seconds of microphone audio on this device."
       >
         <div className="radio-group">
           {OPTIONS.map(([value, label, hint]) => (
